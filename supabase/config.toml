@@ -1,0 +1,2 @@
+[functions.parent-consent]
+verify_jwt = false

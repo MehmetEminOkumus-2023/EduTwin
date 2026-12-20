@@ -1,7 +1,7 @@
-# Akran Atölyesi (prototip)
+# EduTwin (prototip)
 
 Yeni Maarif Modeli'nin akran öğrenmesi yaklaşımını merkeze alan web tabanlı eğitim platformu prototipi.
-Tek dosya: `akran-atolyesi.html`. Sunucu gerekmez; tarayıcıda açılır, veriler `localStorage`'da tutulur.
+Arayüz: `index.html`. Demo modunda sunucu gerekmez; tarayıcıda açılır ve veriler `localStorage`'da tutulur.
 
 ## Neler var
 - Keşfet: ders, hobi, sportif aktivite, kişisel gelişim içerikleri (video, blog, test)
@@ -15,10 +15,10 @@ Tek dosya: `akran-atolyesi.html`. Sunucu gerekmez; tarayıcıda açılır, veril
 - Video içeriklerinde gizlilik geliştirilmiş YouTube oynatıcısı
 
 ## Giriş ve veritabanı
-Öğrenci ve moderatör girişi vardır. Ayar boşsa demo modda çalışır (moderatör: `moderator` / `2204demo`, güvenli değildir). Canlı veritabanı için `KURULUM.md` ve `supabase/schema.sql` dosyalarına bakın.
+Öğrenci ve moderatör girişi vardır. 18 yaş altı öğrencilerden farklı bir veli e-postası alınır ve Resend üzerinden tek kullanımlık onay bağlantısı gönderilir. Ayar boşsa demo modda çalışır (moderatör: `moderator` / `2204demo`, güvenli değildir). Canlı kurulum için `KURULUM.md` ve `supabase/schema.sql` dosyalarına bakın.
 
 ## Bilinen sınırlar (2204 raporunda açıkça yazın)
-- Sunucu, gerçek kimlik/e-Devlet yaş doğrulaması ve gerçek veli onayı yok; simüle edilir.
+- Gerçek kimlik/e-Devlet yaş doğrulaması yoktur. Veli onayı e-posta bağlantısıyla kaydedilir; yaş beyanının doğruluğunu tek başına kanıtlamaz.
 - Örnek içerikler ve puanlar uydurmadır; simülasyon sentetik veridir.
 - Ön/son test 3'er soruyla kaba ölçer; gerçek kullanımda soru havuzunu büyütün.
 - Aydınlatma ve rıza metinleri taslaktır; 5651 kapsamı için hukuki görüş alın.

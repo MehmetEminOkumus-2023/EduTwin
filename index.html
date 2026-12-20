@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Akran Atölyesi</title>
+<title>EduTwin</title>
+<meta name="referrer" content="no-referrer">
 <meta name="claude:search" content="Akran öğrenmesi temelli eğitim platformu prototipi. Öğrenciler ders, hobi, spor ve kişisel gelişim içeriklerini video, blog veya test olarak üretir; diğer öğrenciler ön test, içerik, son test akışıyla öğrenir. Üretici seviyesi, beğeniye değil akranların öğrenme kazancına göre hesaplanır. Veli onayı ve KVKK onay akışı içerir. MEBİ, BTK Akademi, Udemy benzeri.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Inter:wght@400;500;600&display=swap">
@@ -76,7 +77,7 @@ ul.clean{padding-left:18px;margin:6px 0}
 <div class="proto"><div class="wrap" id="protoTxt">Prototip: gerçek kişisel veri girmeyin. İçerikler, puanlar ve kullanıcılar örnek amaçlı uydurmadır. Veriler yalnızca bu tarayıcıda tutulur.</div></div>
 <div class="wrap">
   <header class="top">
-    <div class="brand">Akran Atölyesi<small>Öğren, anlat, birlikte ilerle</small></div>
+    <div class="brand">EduTwin<small>Öğren, anlat, birlikte ilerle</small></div>
     <div class="me" id="me"></div>
   </header>
   <nav class="tabs" id="tabs" aria-label="Bölümler"></nav>
@@ -125,6 +126,8 @@ const CATS={ders:'Ders',hobi:'Hobi',spor:'Sportif aktivite',kisisel:'Kişisel ge
 const TYPES={video:'Video',blog:'Blog',test:'Test'};
 const KEY='akran-atolyesi-v2';
 let moderatorApps=[];
+let guardianToken=new URLSearchParams(location.search).get('guardian_consent');
+let guardianConsentState='pending',guardianConsentError='';
 function youtubeVideoId(value){
   try{
     const url=new URL(value.trim());
@@ -218,7 +221,7 @@ const blocked=()=>S.me.age<15;
 const ROUTES=[['kesfet','Keşfet'],['uret','İçerik üret'],['seviye','Seviyem'],['rutbe','Üretici başvurusu'],['yontem','Yöntem ve uyum']];
 const MOD_ROUTES=[['moderasyon','Moderasyon'],['yontem','Yöntem ve uyum']];
 function route(){const h=location.hash.replace('#','');return h||(S.session&&S.session.role==='moderator'?'moderasyon':'kesfet')}
-function studentActive(){return S.session&&S.session.role==='ogrenci'&&S.me&&S.me.status==='onaylı'}
+function studentActive(){return S.session&&S.session.role==='ogrenci'&&S.me&&S.me.status==='onaylı'&&(S.me.age>=18||S.me.parentConsentStatus==='approved')}
 function renderTop(){
   const sess=S.session;let tabs=[];
   if(!sess){$('#me').innerHTML='';}
@@ -243,12 +246,13 @@ function viewLogin(){
    ${SB?'<label for="le">E-posta (giriş ve kayıt için)</label><input id="le" type="email" autocomplete="email">':''}
    ${SB?'<label for="lp">Parola (en az 8 karakter)</label><input id="lp" type="password" autocomplete="off">':''}
    <label for="la">Yaş</label><input id="la" type="number" min="5" max="30" inputmode="numeric">
+   ${SB?'<div id="guardian-email-wrap" hidden><label for="lpe">Veli e-postası (18 yaş altı)</label><input id="lpe" type="email" autocomplete="email"><p class="muted">Veli e-postası kendi giriş e-postandan farklı olmalı; onay bağlantısı bu adrese gönderilir.</p></div>':''}
    <label for="lg">Sınıf</label><select id="lg"><option>9. sınıf</option><option>10. sınıf</option><option>11. sınıf</option><option>12. sınıf</option><option>Diğer</option></select>
    <div class="note" style="margin-top:12px;max-height:110px;overflow:auto">${esc(AYDINLATMA)}</div>
    <label class="opt"><input type="checkbox" id="lk"> <span>Aydınlatma metnini okudum ve anladım. (Yalnızca yeni kayıt için)</span></label>
    <div id="lmsg" role="alert"></div>
    <p><button data-act="login-student" style="margin-top:10px">Giriş yap / kayıt ol</button></p>
-   <p class="muted">Toplanan bilgiler: takma ad, yaş, sınıf. Gerçek ad, okul veya iletişim bilgisi istenmez.</p></div>
+   <p class="muted">Toplanan bilgiler: takma ad, yaş, sınıf ve 18 yaş altı öğrenciler için veli e-postası. Gerçek ad veya okul bilgisi istenmez.</p></div>
   <div class="panel"><h3>Moderatör girişi</h3>
    <p class="muted">Öğrenci kayıt isteklerini, üretici başvurularını ve içerikleri inceler.</p>
    <label for="mu">${SB?'E-posta':'Kullanıcı adı'}</label><input id="mu" autocomplete="off">
@@ -262,6 +266,13 @@ function viewLogin(){
    <label for="macv">CV dosyası (PDF, DOC veya DOCX; en çok 5 MB)</label><input id="macv" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
    <label for="masummary">Kısa özgeçmiş ve başvuru özeti (50–3000 karakter)</label><textarea id="masummary" maxlength="3000"></textarea>
    <p><button data-act="apply-moderator">Başvuruyu gönder</button></p></div>`:''}</div>`;
+}
+function syncGuardianEmailField(){
+   const wrap=$('#guardian-email-wrap');if(!wrap)return;
+   const visible=$('#lm')?.value==='kayit'&&Number($('#la')?.value)>=15&&Number($('#la')?.value)<18;
+   wrap.hidden=!visible;
+   const input=$('#lpe');input.required=visible;
+   if(!visible)input.value='';
 }
 function loginStudent(){
   if(SB)return loginStudentSB();
@@ -282,7 +293,7 @@ function loginMod(){
   else toast('Kullanıcı adı veya parola hatalı.');
 }
 /* ---------- Supabase katmanı ---------- */
-const KIND={aydinlatma:'Aydınlatma metni okundu',acik_riza:'Açık rıza verildi',veli_bildirimi:'Veli bildirimi',veli_onayi:'Veli onayı kaydedildi',moderator_karari:'Moderatör kararı',riza_geri_cekme:'Rıza geri çekildi'};
+const KIND={aydinlatma:'Aydınlatma metni okundu',acik_riza:'Açık rıza verildi',veli_bildirimi:'Veli bildirimi',veli_onayi:'Veli onayı kaydedildi',veli_hesap_onayi:'Veli hesap onayı',moderator_karari:'Moderatör kararı',riza_geri_cekme:'Rıza geri çekildi'};
 const trDate=d=>new Date(d).toLocaleString('tr-TR');
 function sbMsg(e){const m=(e&&e.message)||String(e);
   if(/aydinlatma/i.test(m))return 'Aydınlatma metni onayı gerekli.';
@@ -292,7 +303,7 @@ function sbMsg(e){const m=(e&&e.message)||String(e);
   if(/row-level security/i.test(m))return 'Bu işlem için yetkin yok.';
   return 'İşlem başarısız: '+m}
 function mapProfile(p,cons){
-  return {id:p.id,nick:p.nick,age:p.age,grade:p.grade,status:p.status,reqAt:trDate(p.req_at),xp:0,done:{},reviewed:{},
+  return {id:p.id,nick:p.nick,email:p.email||'',age:p.age,grade:p.grade,status:p.status,guardianEmail:p.guardian_email||'',parentConsentStatus:p.parent_consent_status||'not_required',reqAt:trDate(p.req_at),xp:0,done:{},reviewed:{},
     creator:{status:p.creator_status,veli:p.veli_ad?{ad:p.veli_ad,iletisim:p.veli_iletisim}:null,
       log:cons.filter(r=>r.user_id===p.id).map(r=>`${KIND[r.kind]||r.kind} · ${trDate(r.created_at)}${r.note?' · '+r.note:''}`)}};
 }
@@ -334,19 +345,28 @@ async function refresh(){
 async function loginStudentSB(){
   const nick=$('#ln').value.trim(),email=$('#le').value.trim().toLowerCase(),pw=$('#lp').value,mode=$('#lm').value,msg=$('#lmsg');
   if(pw.length<8)return toast('Parola en az 8 karakter olmalı.');
+  let newGuardianEmail='',registeredMinor=false;
   try{
     if(mode==='kayit'){
       if(!/^[A-Za-z0-9_.]{3,20}$/.test(nick))return toast('Takma ad 3–20 karakter: İngilizce harf, rakam, _ veya .');
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return toast('Geçerli bir e-posta adresi gir.');
-      const age=parseInt($('#la').value);
-      if(!age)return toast('Yaşını yaz.');
+      const age=Number($('#la').value);
+      if(!Number.isInteger(age)||!age)return toast('Yaşını tam sayı olarak yaz.');
       if(age<15){msg.innerHTML='<div class="lock" style="margin-top:10px"><strong>Bu hizmet 15 yaş altına açık değildir.</strong><br>5651 sayılı Kanun ek m.4 uyarınca kayıt oluşturulamaz ve veli izni bu kuralı kaldırmaz. Girdiğin bilgiler kaydedilmedi.</div>';return}
+      registeredMinor=age<18;
+      if(registeredMinor){
+        newGuardianEmail=$('#lpe').value.trim().toLowerCase();
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newGuardianEmail))return toast('18 yaş altı kayıt için geçerli bir veli e-postası gir.');
+        if(newGuardianEmail===email)return toast('Veli e-postası kendi giriş e-postandan farklı olmalı.');
+      }
       if(!$('#lk').checked)return toast('Aydınlatma metnini okuduğunu onayla.');
       const {data:free}=await SB.rpc('nick_available',{p_nick:nick});
       if(free===false)return toast('Bu takma ad kullanımda.');
-      const {data,error}=await SB.auth.signUp({email,password:pw,options:{data:{nick,age,grade:$('#lg').value,aydinlatma:'true'}}});
+      const {data,error}=await SB.auth.signUp({email,password:pw,options:{data:{nick,age,grade:$('#lg').value,aydinlatma:'true',guardian_email:registeredMinor?newGuardianEmail:null}}});
       if(error)return toast(sbMsg(error));
-      if(!data.session)return toast('Kayıt alındı ama oturum açılamadı. Supabase panelinde e-posta doğrulamasını kapatın.');
+      if(!data.session)return toast(registeredMinor
+        ?'Kayıt alındı. Öğrenci e-postanı doğrula, sonra giriş yapıp veli onay e-postasını gönder.'
+        :'Kayıt alındı ama oturum açılamadı. Öğrenci e-postanı doğrulayıp tekrar giriş yap.');
     }else{
       let loginEmail=email;
       if(!loginEmail){
@@ -359,8 +379,44 @@ async function loginStudentSB(){
       const {error}=await SB.auth.signInWithPassword({email:loginEmail,password:pw});
       if(error)return toast(sbMsg(error));
     }
-    await refresh();location.hash='';render();
+    await refresh();
+    let parentEmailError=null;
+    if(registeredMinor){
+      try{await sendParentConsentEmail(newGuardianEmail)}
+      catch(error){parentEmailError=error}
+    }
+    location.hash='';render();
+    if(registeredMinor)toast(parentEmailError
+      ?`Hesap açıldı; veli onay e-postası gönderilemedi. ${parentEmailError.message}`
+      :'Veli onay e-postası gönderildi. Hesabın veli ve moderatör onayından sonra açılır.');
   }catch(e){toast(sbMsg(e))}
+}
+
+async function invokeParentConsent(payload){
+  const response=await fetch(`${SUPABASE_URL}/functions/v1/parent-consent`,{
+    method:'POST',
+    headers:{'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY,...(payload.accessToken?{Authorization:`Bearer ${payload.accessToken}`}:{})},
+    body:JSON.stringify(payload.body)
+  });
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error||'Veli onay isteği başarısız.');
+  return result;
+}
+async function sendParentConsentEmail(guardianEmail){
+  const {data,error}=await SB.auth.getSession();
+  if(error)throw error;
+  const accessToken=data.session&&data.session.access_token;
+  const userId=data.session&&data.session.user.id;
+  if(!accessToken||!userId)throw new Error('Veli onay e-postası için giriş yapmalısın.');
+  return invokeParentConsent({accessToken,body:{user_id:userId,guardian_email:guardianEmail}});
+}
+async function confirmGuardianConsent(){
+  try{
+    await invokeParentConsent({body:{action:'confirm',token:guardianToken}});
+    guardianConsentState='confirmed';guardianConsentError='';guardianToken=null;
+    history.replaceState(null,'',location.pathname+location.hash);
+  }catch(error){guardianConsentError=error.message}
+  render();
 }
 async function loginModSB(){
   try{
@@ -431,7 +487,18 @@ async function submitModeratorApplication(){
 }
 function viewWait(){const me=S.me;
   if(me.status==='reddedildi')return `<h2>Kayıt isteğin onaylanmadı</h2><div class="panel"><p>Moderatör kayıt isteğini onaylamadı. Farklı bir takma adla yeniden deneyebilirsin.</p></div>`;
-  return `<h2>Kayıt isteğin alındı</h2><div class="panel"><p>Moderatör onayından sonra içeriklere erişebileceksin.</p><p class="muted">Bildirilen bilgiler: ${esc(me.nick)}, ${me.age} yaş, ${esc(me.grade)}.${me.age<18?' 18 yaş altındasın: hesabın gizli ve takma adlı çalışır; üretici rütbesi için ayrıca veli onayı gerekir.':''}</p>${SB?'<button class="ghost" data-act="refresh">Durumu yenile</button>':'<p class="muted">Demo için çıkış yapıp moderatör olarak giriş yaparak isteği onaylayabilirsin.</p>'}</div>`}
+  const parentRequired=me.age<18&&me.parentConsentStatus!=='approved';
+  return `<h2>${parentRequired&&me.status==='onaylı'?'Veli onayı bekleniyor':'Kayıt isteğin alındı'}</h2><div class="panel"><p>${parentRequired
+    ?(me.status==='onaylı'?'Veli onayı gelene kadar hesabın kullanıma kapalıdır.':'Hesabın veli onayı ve moderatör incelemesi tamamlandıktan sonra açılacak.')
+    :'Moderatör onayından sonra içeriklere erişebileceksin.'}</p><p class="muted">Bildirilen bilgiler: ${esc(me.nick)}, ${me.age} yaş, ${esc(me.grade)}.${me.age<18?' 18 yaş altı öğrenci hesapları veli onayı olmadan etkinleştirilemez.':''}</p>
+    ${SB&&me.age<18?(me.parentConsentStatus==='approved'
+      ?'<p class="tag">Veli onayı alındı</p>'
+      :`<div class="note"><strong>Veli onayı gerekli</strong><p>Veli e-postası öğrenci giriş e-postasından farklı olmalıdır. Bağlantı 24 saat geçerlidir.</p></div><label for="guardian-wait-email">Veli e-postası</label><input id="guardian-wait-email" type="email" autocomplete="email" value="${esc(me.guardianEmail)}"><p><button data-act="send-parent-consent">Veli onay e-postasını gönder / yeniden gönder</button></p>`):''}
+    ${SB?'<button class="ghost" data-act="refresh">Durumu yenile</button>':'<p class="muted">Demo için çıkış yapıp moderatör olarak giriş yaparak isteği onaylayabilirsin.</p>'}</div>`}
+function viewGuardianConsent(){
+  if(guardianConsentState==='confirmed')return `<h2>Veli onayı tamamlandı</h2><div class="panel"><p>Onay kaydedildi. Öğrencinin hesabı ayrıca moderatör incelemesinden geçecektir.</p></div>`;
+  return `<h2>EduTwin veli onayı</h2><div class="panel"><p>Bu bağlantı, 18 yaş altı bir öğrencinin EduTwin hesabı için gönderildi.</p><p>Veli veya vasisi olarak hesap açma talebine onay vermek istiyorsanız aşağıdaki düğmeye basın. Bağlantı tek kullanımlıktır ve 24 saat içinde sona erer.</p>${guardianConsentError?`<p class="lock" role="alert">${esc(guardianConsentError)}</p>`:''}<button data-act="confirm-guardian">Veli onayını ver</button></div>`;
+}
 
 /* ---------- Keşfet ---------- */
 let fCat='hepsi',fType='hepsi',fQ='';
@@ -622,7 +689,7 @@ function viewMod(){
     <button data-modapp="approved" data-id="${esc(a.id)}">Onayla</button>
     <button class="danger" data-modapp="rejected" data-id="${esc(a.id)}">Reddet</button></div>
   </div>`).join(''):'<p class="muted">Bekleyen moderatör başvurusu yok.</p>'}</div>
-  <div class="panel"><h3>Hesap (giriş) istekleri</h3>${acc.length?`<div class="scroll"><table><tr><th>Takma ad</th><th>Yaş</th><th>Sınıf</th><th>İstek zamanı</th><th></th></tr>${acc.map(x=>`<tr><td>${esc(x.nick)}${x.sample?' <span class="muted">(örnek)</span>':''}</td><td>${x.age}${x.age<18?' <span class="tag amber">18 altı</span>':''}</td><td>${esc(x.grade)}</td><td>${esc(x.reqAt)}</td><td><div class="row"><button data-modacc="ok" data-nick="${esc(x.nick)}">Onayla</button><button class="danger" data-modacc="no" data-nick="${esc(x.nick)}">Reddet</button></div></td></tr>`).join('')}</table></div>`:'<p class="muted">Bekleyen hesap isteği yok.</p>'}</div>
+  <div class="panel"><h3>Hesap (giriş) istekleri</h3>${acc.length?`<div class="scroll"><table><tr><th>Takma ad</th><th>Yaş</th><th>Sınıf</th><th>Veli onayı</th><th>İstek zamanı</th><th></th></tr>${acc.map(x=>{const needsGuardian=x.age<18&&x.parentConsentStatus!=='approved';return `<tr><td>${esc(x.nick)}${x.sample?' <span class="muted">(örnek)</span>':''}</td><td>${x.age}${x.age<18?' <span class="tag amber">18 altı</span>':''}</td><td>${esc(x.grade)}</td><td>${x.age<18?(needsGuardian?'<span class="tag amber">Bekliyor</span>':'<span class="tag">Alındı</span>'):'Gerekmez'}</td><td>${esc(x.reqAt)}</td><td><div class="row"><button data-modacc="ok" data-nick="${esc(x.nick)}" ${needsGuardian?'disabled title="Önce veli onayı gerekli"':''}>Onayla</button><button class="danger" data-modacc="no" data-nick="${esc(x.nick)}">Reddet</button></div></td></tr>`}).join('')}</table></div>`:'<p class="muted">Bekleyen hesap isteği yok.</p>'}</div>
   <div class="panel" style="margin-top:14px"><h3>Üretici rütbesi başvuruları</h3>${cre.length?cre.map(x=>`<div class="qb"><strong>${esc(x.nick)}</strong> · ${x.age} yaş · ${esc(x.grade)} <span class="tag amber">${CST[x.creator.status]}</span>
    ${x.creator.veli?`<p class="muted" style="margin:6px 0">Veli: ${esc(x.creator.veli.ad)} · ${esc(x.creator.veli.iletisim)}</p>`:'<p class="muted" style="margin:6px 0">18 yaş ve üzeri, veli onayı gerekmez.</p>'}${logs(x)}
    ${x.creator.status==='incelemede'?`<div class="row" style="margin-top:8px"><button data-modcr="ok" data-nick="${esc(x.nick)}">Rütbeyi onayla</button><button class="danger" data-modcr="no" data-nick="${esc(x.nick)}">Reddet</button></div>`:`<div class="row" style="margin-top:8px"><button data-modcr="veli" data-nick="${esc(x.nick)}">Veli onayı alındı (imzalı form)</button><button class="danger" data-modcr="no" data-nick="${esc(x.nick)}">Reddet</button></div>`}</div>`).join(''):'<p class="muted">Bekleyen başvuru yok.</p>'}</div>
@@ -674,16 +741,18 @@ function viewYontem(){
 /* ---------- yönlendirme ve olaylar ---------- */
 function render(){
   renderTop();const sess=S.session;let h;
-  if(!sess)h=viewLogin();
+  if(guardianToken||guardianConsentState==='confirmed')h=viewGuardianConsent();
+  else if(!sess)h=viewLogin();
   else if(sess.role==='moderator'){const r=route();h=r==='yontem'?viewYontem():viewMod()}
   else if(!S.me){S.session=null;save();h=viewLogin()}
-  else if(S.me.status!=='onaylı')h=viewWait();
+  else if(S.me.status!=='onaylı'||(S.me.age<18&&S.me.parentConsentStatus!=='approved'))h=viewWait();
   else{
     const r=route();
     if(r.startsWith('icerik-'))h=viewContent(r.slice(7));
     else{flow=null;h={kesfet:viewKesfet,uret:viewUret,seviye:viewSeviye,rutbe:viewRutbe,yontem:viewYontem}[r]?.()||viewKesfet()}
   }
   $('#main').innerHTML=h;
+  syncGuardianEmailField();
 }
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
 document.addEventListener('click',async e=>{
@@ -712,6 +781,15 @@ document.addEventListener('click',async e=>{
     else{if(ok)c.status='onaylı';else S.contents=S.contents.filter(x=>x!==c);save()}
     render();toast(ok?'Onaylandı.':'Reddedildi.');return}
   const a=t.dataset.act;if(!a)return;
+  if(a==='confirm-guardian'){await confirmGuardianConsent();return}
+  if(a==='send-parent-consent'){
+    const guardianEmail=$('#guardian-wait-email').value.trim().toLowerCase();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guardianEmail))return toast('Geçerli bir veli e-postası gir.');
+    if(guardianEmail===String(S.me.email||'').toLowerCase())return toast('Veli e-postası öğrenci giriş e-postasından farklı olmalı.');
+    try{await sendParentConsentEmail(guardianEmail);await refresh();render();toast('Veli onay e-postası gönderildi.')}
+    catch(error){toast(error.message||sbMsg(error))}
+    return
+  }
   if(a==='addq'){syncDraft();draft.qs.push({q:'',o:['','',''],a:0},{q:'',o:['','',''],a:0});render()}
   else if(a==='submit')submitContent();
   else if(a==='apply-moderator')submitModeratorApplication();
@@ -728,7 +806,8 @@ document.addEventListener('click',async e=>{
   else if(a==='sim'){simRes=simulate(7,400);render()}
   else if(a==='reset'){S=seed();bindMe();save();flow=null;simRes=null;location.hash='#kesfet';render()}
 });
-document.addEventListener('input',e=>{if(e.target.id==='q'){fQ=e.target.value;const p=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p)}});
+document.addEventListener('input',e=>{if(e.target.id==='q'){fQ=e.target.value;const p=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p)}else if(e.target.id==='la')syncGuardianEmailField()});
+document.addEventListener('change',e=>{if(e.target.id==='lm')syncGuardianEmailField()});
 (async()=>{
   if(SB){
     $('#protoTxt').textContent='Canlı veritabanı modu: girdiğin bilgiler Supabase sunucusunda saklanır.';

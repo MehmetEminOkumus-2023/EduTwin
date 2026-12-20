@@ -1,4 +1,4 @@
--- Akran Atölyesi: Supabase (Postgres) şeması
+-- EduTwin: Supabase (Postgres) şeması
 -- Supabase panelinde SQL Editor'e yapıştırıp bir kez çalıştırın.
 -- Önce Authentication > Providers > Email bölümünü kontrol edin.
 -- Yeni kayıtlar gerçek e-posta ve takma ad kullanır; giriş e-posta veya takma adla yapılabilir.
@@ -15,6 +15,9 @@ create table public.profiles (
   creator_status text not null default 'yok' check (creator_status in ('yok','veli','incelemede','aktif','reddedildi')),
   veli_ad text,
   veli_iletisim text,
+  guardian_email text,
+  parent_consent_status text not null default 'not_required'
+    check (parent_consent_status in ('not_required','pending','approved')),
   req_at timestamptz not null default now(),
   constraint profiles_age_role_check check (age is not null or role = 'moderator')
 );
@@ -35,10 +38,20 @@ create table public.moderator_applications (
 create unique index moderator_applications_one_pending
 on public.moderator_applications(user_id) where status='pending';
 
+create table public.parent_consent_requests (
+  id uuid primary key default gen_random_uuid(),
+  student_id uuid not null references auth.users(id) on delete cascade,
+  guardian_email text not null,
+  token_hash text not null unique check (token_hash ~ '^[0-9a-f]{64}$'),
+  expires_at timestamptz not null,
+  consumed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
 create table public.consents (
   id bigint generated always as identity primary key,
   user_id uuid not null references public.profiles(id) on delete cascade,
-  kind text not null check (kind in ('aydinlatma','acik_riza','veli_bildirimi','veli_onayi','moderator_karari','riza_geri_cekme')),
+  kind text not null check (kind in ('aydinlatma','acik_riza','veli_bildirimi','veli_onayi','veli_hesap_onayi','moderator_karari','riza_geri_cekme')),
   version int not null default 1,
   note text,
   created_at timestamptz not null default now()
@@ -82,23 +95,50 @@ create function public.is_mod() returns boolean language sql stable security def
   select exists(select 1 from profiles where id = auth.uid() and role = 'moderator')
 $$;
 create function public.is_active() returns boolean language sql stable security definer set search_path = public as $$
-  select exists(select 1 from profiles where id = auth.uid() and (role = 'moderator' or status = 'onaylı'))
+  select exists(
+    select 1 from profiles
+    where id = auth.uid()
+      and (role = 'moderator' or (status = 'onaylı' and (age >= 18 or parent_consent_status = 'approved')))
+  )
 $$;
 create function public.is_creator() returns boolean language sql stable security definer set search_path = public as $$
-  select exists(select 1 from profiles where id = auth.uid() and status = 'onaylı' and creator_status = 'aktif')
+  select exists(
+    select 1 from profiles
+    where id = auth.uid() and status = 'onaylı' and creator_status = 'aktif'
+      and (age >= 18 or parent_consent_status = 'approved')
+  )
 $$;
 
 -- ========== Kayıt tetikleyicisi: auth.users -> profiles ==========
 create function public.handle_new_user() returns trigger language plpgsql security definer set search_path = public as $$
+declare
+  student_age int;
+  guardian text;
 begin
   if new.raw_user_meta_data ? 'nick' then               -- moderatörler panelden eklenir, metaverisi olmaz
     if coalesce(new.raw_user_meta_data->>'aydinlatma','') <> 'true' then
       raise exception 'aydinlatma metni onayi gerekli';
     end if;
-    insert into profiles(id, nick, email, age, grade)
-    values (new.id, new.raw_user_meta_data->>'nick', lower(coalesce(new.email, '')),
-            (new.raw_user_meta_data->>'age')::int,
-            coalesce(new.raw_user_meta_data->>'grade', 'Diğer'));
+    student_age := (new.raw_user_meta_data->>'age')::int;
+    guardian := lower(trim(coalesce(new.raw_user_meta_data->>'guardian_email','')));
+    if student_age < 15 then raise exception '15 yaş altı kayıt olamaz'; end if;
+    if student_age < 18 and (
+      guardian = ''
+      or guardian !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'
+      or guardian = lower(new.email)
+    ) then
+      raise exception '18 yaş altı için farklı bir veli e-postası gerekli';
+    end if;
+    insert into profiles(id, nick, email, age, grade, guardian_email, parent_consent_status)
+    values (
+      new.id,
+      new.raw_user_meta_data->>'nick',
+      lower(coalesce(new.email, '')),
+      student_age,
+      coalesce(new.raw_user_meta_data->>'grade', 'Diğer'),
+      case when student_age < 18 then guardian else null end,
+      case when student_age < 18 then 'pending' else 'not_required' end
+    );
     insert into consents(user_id, kind, note) values (new.id, 'aydinlatma', 'kayıt sırasında');
   end if;
   return new;
@@ -118,6 +158,7 @@ $$;
 -- ========== Satır düzeyinde güvenlik (RLS) ==========
 alter table public.profiles enable row level security;
 alter table public.moderator_applications enable row level security;
+alter table public.parent_consent_requests enable row level security;
 alter table public.consents enable row level security;
 alter table public.contents enable row level security;
 alter table public.attempts enable row level security;
@@ -228,8 +269,38 @@ language plpgsql security definer set search_path = public as $$
 begin
   if not is_mod() then raise exception 'yetkisiz'; end if;
   if p_status not in ('onaylı','reddedildi') then raise exception 'geçersiz durum'; end if;
+  if p_status = 'onaylı' and exists(
+    select 1 from public.profiles
+    where id = p_user and role = 'ogrenci' and age < 18 and parent_consent_status <> 'approved'
+  ) then raise exception 'veli onayı gerekli'; end if;
   update profiles set status = p_status where id = p_user and role = 'ogrenci';
   insert into consents(user_id, kind, note) values (p_user, 'moderator_karari', 'Hesap ' || p_status);
+end $$;
+
+create function public.confirm_parent_consent(p_token_hash text) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  req public.parent_consent_requests;
+  student public.profiles;
+begin
+  if p_token_hash !~ '^[0-9a-f]{64}$' then raise exception 'geçersiz onay bağlantısı'; end if;
+  select * into req
+  from public.parent_consent_requests
+  where token_hash = p_token_hash and consumed_at is null and expires_at > now()
+  for update;
+  if req.id is null then raise exception 'onay bağlantısı geçersiz veya süresi dolmuş'; end if;
+
+  select * into student from public.profiles where id = req.student_id for update;
+  if student.id is null or student.age >= 18
+     or student.guardian_email is distinct from req.guardian_email
+     or student.parent_consent_status <> 'pending' then
+    raise exception 'veli onayı için başvuru bulunamadı';
+  end if;
+
+  update public.profiles set parent_consent_status = 'approved' where id = student.id;
+  update public.parent_consent_requests set consumed_at = now() where id = req.id;
+  insert into public.consents(user_id, kind, note)
+  values (student.id, 'veli_hesap_onayi', 'Veli onayı doğrulandı e-posta bağlantısıyla');
 end $$;
 
 create function public.mod_set_creator(p_user uuid, p_status text) returns void
@@ -285,6 +356,8 @@ end $$;
 revoke all on all tables in schema public from anon, authenticated;
 grant select on public.profiles, public.consents, public.attempts, public.reviews to authenticated;
 grant select, insert on public.moderator_applications to authenticated;
+grant select, update on public.profiles to service_role;
+grant select, insert, update on public.parent_consent_requests to service_role;
 grant select, insert, update, delete on public.contents to authenticated;
 grant insert on public.attempts, public.reviews to authenticated;
 grant select on public.contents_feed, public.my_xp to authenticated;
@@ -295,6 +368,8 @@ grant execute on function public.apply_creator(text,text), public.revoke_creator
   public.mod_set_account(uuid,text), public.mod_set_creator(uuid,text) to authenticated;
 revoke execute on function public.mod_review_application(uuid,text) from public, anon;
 grant execute on function public.mod_review_application(uuid,text) to authenticated;
+revoke execute on function public.confirm_parent_consent(text) from public, anon, authenticated;
+grant execute on function public.confirm_parent_consent(text) to service_role;
 grant execute on function public.nick_available(text), public.login_email_by_nick(text) to anon, authenticated;
 
 -- ========== Özel CV deposu ==========

@@ -1,6 +1,6 @@
-# Supabase kurulumu (Akran Atölyesi)
+# EduTwin kurulumu (Supabase ve Resend)
 
-Site iki modda çalışır. `akran-atolyesi.html` içinde Supabase ayarları boşsa **demo mod** (veriler tarayıcıda, örnek içerikli), doluysa **canlı mod** (veriler Supabase'de) açılır.
+Site iki modda çalışır. `index.html` içinde Supabase ayarları boşsa **demo mod** (veriler tarayıcıda, örnek içerikli), doluysa **canlı mod** (veriler Supabase'de) açılır.
 
 ## 1. Proje oluştur
 1. supabase.com'da hesap aç, **New project** de.
@@ -11,7 +11,7 @@ Site iki modda çalışır. `akran-atolyesi.html` içinde Supabase ayarları bo�
 1. **SQL Editor** > New query.
 2. `supabase/schema.sql` dosyasının tamamını yapıştırıp **Run** de.
 3. Hata çıkmazsa tablolar, güvenlik kuralları (RLS), görünümler ve fonksiyonlar kurulmuştur.
-4. Mevcut veritabanına bu yeni özellikleri eklemek için bunun yerine `supabase/moderator-youtube-migration.sql` dosyasını çalıştır. Şema dosyasını var olan veritabanında tekrar çalıştırma.
+4. Mevcut veritabanına bu özellikleri eklemek için bunun yerine güncellenmiş `supabase/moderator-youtube-migration.sql` dosyasını çalıştır. Bu migration; moderatör/YouTube özelliklerine ek olarak veli e-posta onay tablolarını, güvenlik kurallarını ve 18 yaş altındaki mevcut hesapların yeniden onay gerektirmesini kapsar. Şema dosyasını var olan veritabanında tekrar çalıştırma.
 
 ## 3. Giriş ayarları
 **Authentication > Providers > Email** bölümünde:
@@ -30,21 +30,39 @@ select id, 'moderator1', 30, 'Diğer', 'moderator', 'onaylı' from auth.users wh
 
 ## 5. Siteyi bağla
 1. **Project Settings > API** sayfasından **Project URL** ve **anon public** anahtarı kopyala.
-2. `akran-atolyesi.html` dosyasında şu satırı bul ve doldur:
+2. `index.html` dosyasında şu satırı bul ve doldur:
 ```js
 const SUPABASE_URL='https://XXXX.supabase.co', SUPABASE_ANON_KEY='eyJ...';
 ```
 3. **service_role** anahtarını asla dosyaya koyma. Yalnızca anon anahtar kullanılır; güvenliği RLS kuralları sağlar.
 
-## 6. Yayınla
-Dosyayı Netlify, Vercel veya GitHub Pages'e yükle (claude.ai'daki yayınlanmış sayfa dış sunuculara bağlanamaz, orada demo mod çalışır). Sonra Supabase'de **Authentication > URL Configuration** bölümüne site adresini ekle.
+## 6. Veli onayı için Resend
+1. Resend hesabında gönderici alan adını doğrula. `EDUTWIN_FROM_EMAIL`, Resend'de doğrulanmış adrese ait olmalı (ör. `EduTwin <onay@ornekalanadiniz.com>`).
+2. Supabase CLI kurulu makinede proje klasöründe Supabase projesini bağla:
+```sh
+supabase login
+supabase link --project-ref mtpcuronustiicwdlyam
+```
+3. Resend API anahtarını ve gönderici/site bilgilerini Supabase Function secrets olarak ayarla. Yer tutucuları kendi Resend bilgilerinizle değiştirin; anahtarı HTML'ye veya Git'e eklemeyin:
+```sh
+supabase secrets set RESEND_API_KEY="re_..." EDUTWIN_FROM_EMAIL="EduTwin <onay@ornekalanadiniz.com>" EDUTWIN_SITE_URL="https://edutwin-five.vercel.app"
+```
+4. Fonksiyonu dağıt:
+```sh
+supabase functions deploy parent-consent
+```
+`SUPABASE_URL`, `SUPABASE_ANON_KEY` ve `SUPABASE_SERVICE_ROLE_KEY` Supabase Edge Functions ortamında otomatik sağlanır. `parent-consent` fonksiyonu gelen öğrenci oturumunu ayrıca Auth API ile doğrular; ham onay token'ı yalnızca veliye e-postalanır, veritabanına SHA-256 özeti yazılır ve token 24 saat/tek kullanım ile sınırlandırılır. Yeniden gönderimler en az bir dakika aralıklıdır.
+
+## 7. Yayınla
+Projeyi Vercel veya başka bir statik barındırıcıya yükle. Supabase'de **Authentication > URL Configuration** bölümüne site adresini ekle. `EDUTWIN_SITE_URL` değeri de veli onay bağlantılarının gideceği yayımlanmış HTTPS adresi olmalıdır.
 
 ## Nasıl çalışır
-- **Öğrenci:** takma ad, yaş (en az 15; veritabanı 15 altını reddeder), sınıf ve parola ile kayıt olur. Aydınlatma onayı sunucuda kaydedilir. Hesap moderatör onayıyla açılır.
+- **Öğrenci:** takma ad, yaş (en az 15; veritabanı 15 altını reddeder), sınıf ve parola ile kayıt olur. 15–17 yaş için öğrenci adresinden farklı veli e-postası zorunludur. Resend tek kullanımlık onay bağlantısı gönderir; onay olmadan moderatör hesabı etkinleştiremez. Aydınlatma ve veli onayları sunucuda zaman damgalı kaydedilir.
 - **Üretici başvurusu:** aydınlatma, ayrı açık rıza ve (18 altı için) veli bilgisi alınır. Veli onayı, imzalı form teslim edildikten sonra moderatör tarafından kaydedilir. Ardından moderatör rütbeyi onaylar. Tüm adımlar `consents` tablosunda zaman damgalı tutulur.
 - **Puan:** `contents_feed` görünümü her içerik için öğrenme kazancı ve değerlendirme istatistiklerini hesaplar. Başkalarının tekil deneme satırları kimseye açılmaz. XP sunucuda (`my_xp`) hesaplanır, öğrenci değiştiremez.
 - **Moderatör başvurusu:** giriş ekranından e-posta, parola, 50–3000 karakterlik özet ve en çok 5 MB PDF/DOC/DOCX CV gönderilir. CV'ler özel `moderator-cvs` deposunda saklanır; yalnızca başvuru sahibi ve moderatörler erişebilir. Onay, Auth kullanıcısına moderatör profili verir.
 - **Video bağlantısı:** içerik üreticileri video içeriklerine isteğe bağlı YouTube bağlantısı ekleyebilir. Oynatıcı gizlilik geliştirilmiş YouTube alan adını kullanır.
+- **Veli hesabı onayı:** öğrenci kayıt oturumu oluşmazsa öğrenci e-postasını doğrulayıp tekrar giriş yapmalı, bekleme ekranından veli e-postasını girmeli ve onayı göndermelidir. Mevcut 18 yaş altı hesaplar migration sonrasında veli adresini bu ekrandan ekleyip onayı yeniden alır.
 - **Rıza geri çekme:** rütbe kalkar, yayındaki içerikler incelemeye geri döner, veli bilgisi silinir.
 
 ## Bilinen sınırlar
