@@ -12,6 +12,7 @@ Site iki modda çalışır. `index.html` içinde Supabase ayarları boşsa **dem
 2. `supabase/schema.sql` dosyasının tamamını yapıştırıp **Run** de.
 3. Hata çıkmazsa tablolar, güvenlik kuralları (RLS), görünümler ve fonksiyonlar kurulmuştur.
 4. Mevcut veritabanına bu özellikleri eklemek için bunun yerine güncellenmiş `supabase/moderator-youtube-migration.sql` dosyasını çalıştır. Bu migration; moderatör/YouTube özelliklerine ek olarak veli e-posta onay tablolarını, güvenlik kurallarını ve 18 yaş altındaki mevcut hesapların yeniden onay gerektirmesini kapsar. Şema dosyasını var olan veritabanında tekrar çalıştırma.
+5. `supabase/email-login-migration.sql` önceki, yalnızca e-posta girişi için hazırlanmış ara migration'dır; mevcut kurulumda birleşik migration'ın yerine geçmez. Güncel veli onay kolonları varsa bu dosyanın kayıt tetikleyicisi onları korur.
 
 ## 3. Giriş ayarları
 **Authentication > Providers > Email** bölümünde:
