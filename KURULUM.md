@@ -38,13 +38,15 @@ const SUPABASE_URL='https://XXXX.supabase.co', SUPABASE_ANON_KEY='eyJ...';
 3. **service_role** anahtarını asla dosyaya koyma. Yalnızca anon anahtar kullanılır; güvenliği RLS kuralları sağlar.
 
 ## 6. Veli onayı için Resend
-Veli onay e-postası kodu `supabase/functions/parent-consent/index.ts` içinde hazır. Resend hesabı, doğrulanmış gönderici adresi ve gizli API anahtarı sana ait olduğu için bu ayarları senin yapman gerekiyor. API anahtarını bana gönderme ve `index.html` içine yazma.
+Veli onay e-postası kodu `supabase/functions/parent-consent/index.ts` içinde hazır. Resend hesabı ve gizli API anahtarı sana ait olduğu için bu ayarları senin yapman gerekiyor. API anahtarını bana gönderme ve `index.html` içine yazma.
 
-1. Resend hesabı oluştur veya hesabına gir. **Domains** bölümünde gönderici alan adını ekleyip Resend'in istediği DNS kayıtlarıyla doğrula. Örneğin doğrulanmış alan adın `ornekalanadiniz.com` ise gönderici `EduTwin <onay@ornekalanadiniz.com>` olabilir. Resend'den bir API key oluştur; bu değeri gizli tut.
+1. Resend hesabı oluştur veya hesabına gir ve bir API key oluştur; bu değeri gizli tut.
+   - **Alan adın yoksa (yalnızca deneme):** Gönderici olarak `EduTwin <onboarding@resend.dev>` kullanabilirsin. Resend bu test göndericisiyle yalnızca Resend hesabındaki kendi e-posta adresine gönderime izin verir; gerçek velilere gönderim yapmaz. Testte veli adresi olarak Resend hesabındaki e-postayı kullan, öğrenci e-postası farklı olsun.
+   - **Gerçek velilere gönderim için:** Bir alan adı edinip Resend **Domains** bölümünde ekle ve Resend'in verdiği DNS kayıtlarıyla doğrula. Örnek gönderici: `EduTwin <onay@ornekalanadiniz.com>`.
 2. Önce Supabase **SQL Editor**'de `supabase/moderator-youtube-migration.sql` dosyasının tamamını çalıştır. Daha önce çalıştırdıysan tekrar çalıştırman gerekmez. Bu adım olmadan veli onay tablosu ve sunucu doğrulamaları bulunmaz.
 3. Supabase Dashboard > **Edge Functions > Secrets** sayfasında aşağıdaki üç secret'ı ekle. Gizli anahtarı sadece `RESEND_API_KEY` değeri alanına yapıştır:
    - `RESEND_API_KEY`: Resend'de oluşturduğun API key
-   - `EDUTWIN_FROM_EMAIL`: doğrulanmış gönderici (ör. `EduTwin <onay@ornekalanadiniz.com>`)
+   - `EDUTWIN_FROM_EMAIL`: denemede `EduTwin <onboarding@resend.dev>`; canlıda doğrulanmış alan adındaki gönderici
    - `EDUTWIN_SITE_URL`: `https://edutwin-five.vercel.app`
 
    [EduTwin Supabase Function Secrets](https://supabase.com/dashboard/project/mtpcuronustiicwdlyam/functions/secrets)
