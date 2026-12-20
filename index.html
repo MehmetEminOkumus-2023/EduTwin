@@ -8,36 +8,40 @@
 <style>
 /* Yerleşim: üstte sekme çubuğu, altında tek sütun içerik; kartlar ızgara. */
 :root{
-  --bg:#F7F5FF; --surface:#FFFFFF; --ink:#242345; --muted:#625F7D; --line:#E4DFFD;
-  --brand:#6E51E8; --brand-ink:#FFFFFF; --soft:#EEEAFE;
-  --amber:#805000; --amber-bg:#FFF0CB; --good:#147D61; --bad:#B43153; --warnbg:#FFF7E4;
-  --pink:#FC6C85; --cyan:#37A9F5; --mint:#18C8A8;
+  --bg:#F4EFDF; --surface:#FFFDF7; --ink:#303B32; --muted:#657064; --line:#DED6C4;
+  --brand:#3E6A52; --brand-ink:#FFFFFF; --soft:#E6EFE3;
+  --amber:#76521A; --amber-bg:#FFF0C8; --good:#276B54; --bad:#A93D4C; --warnbg:#FFF5DE;
+  --pink:#C96B73; --cyan:#528D98; --mint:#609A76;
   --font-d:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
   --font-b:'Inter','Segoe UI',system-ui,sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#17152A; --surface:#211E39; --ink:#F4F1FF; --muted:#B7B0D1; --line:#3A3558;
-  --brand:#B5A5FF; --brand-ink:#211A43; --soft:#302A50;
-  --amber:#FFD078; --amber-bg:#40331C; --good:#68DDB4; --bad:#FF91A9; --warnbg:#3B301A; color-scheme:dark}}
+  --bg:#20271F; --surface:#2A3329; --ink:#F2ECDD; --muted:#C0C7B5; --line:#465043;
+  --brand:#A6C6A7; --brand-ink:#233126; --soft:#354335;
+  --amber:#F0CB78; --amber-bg:#473D24; --good:#83D0A7; --bad:#F08A91; --warnbg:#423A25; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#17152A; --surface:#211E39; --ink:#F4F1FF; --muted:#B7B0D1; --line:#3A3558;
-  --brand:#B5A5FF; --brand-ink:#211A43; --soft:#302A50;
-  --amber:#FFD078; --amber-bg:#40331C; --good:#68DDB4; --bad:#FF91A9; --warnbg:#3B301A; color-scheme:dark}
+  --bg:#20271F; --surface:#2A3329; --ink:#F2ECDD; --muted:#C0C7B5; --line:#465043;
+  --brand:#A6C6A7; --brand-ink:#233126; --soft:#354335;
+  --amber:#F0CB78; --amber-bg:#473D24; --good:#83D0A7; --bad:#F08A91; --warnbg:#423A25; color-scheme:dark}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--font-b);
+body{background-color:var(--bg);background-image:repeating-linear-gradient(0deg,transparent 0,transparent 31px,color-mix(in srgb,var(--line) 30%,transparent) 32px);
+  color:var(--ink);font:15px/1.55 var(--font-b);
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 40px}
 .wrap{max-width:1040px;margin:0 auto}
 h1,h2,h3{font-family:var(--font-d);line-height:1.2;margin:0;text-wrap:balance}
 h2{font-size:1.5rem;margin-bottom:12px} h3{font-size:1.1rem;margin-bottom:8px}
 p{margin:0 0 10px} a{color:var(--brand)}
 .proto{background:var(--warnbg);color:var(--ink);border-bottom:1px solid var(--line);font-size:13px;padding:8px 0}
-header.top{padding:18px 0 10px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+header.top{padding:18px 14px 12px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;
+  background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--pink);border-radius:8px 8px 3px 3px;
+  box-shadow:0 3px 0 color-mix(in srgb,var(--line) 72%,transparent)}
 .brand{font:700 1.45rem var(--font-d);letter-spacing:-.01em}
 .brand small{font:500 12px var(--font-b);color:var(--muted);display:block;letter-spacing:0}
 .me{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
 nav.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:22px;padding-bottom:0}
-nav.tabs a{padding:10px 14px;text-decoration:none;color:var(--muted);font-weight:500;white-space:nowrap;border-bottom:3px solid transparent}
-nav.tabs a[aria-current="page"]{color:var(--brand);border-color:var(--brand)}
+nav.tabs a{padding:9px 14px;text-decoration:none;color:var(--muted);font-weight:500;white-space:nowrap;
+  border:1px solid transparent;border-bottom:3px solid transparent;border-radius:8px 8px 0 0}
+nav.tabs a[aria-current="page"]{color:var(--brand);border-color:var(--line);border-bottom-color:var(--brand);background:var(--surface)}
 button,.btn{font:600 14px var(--font-b);border-radius:10px;border:1px solid var(--brand);background:var(--brand);color:var(--brand-ink);padding:9px 16px;cursor:pointer;transition:transform .16s ease,box-shadow .16s ease}
 button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 5px 16px color-mix(in srgb,var(--brand) 22%,transparent)}
 button.ghost{background:transparent;color:var(--brand)} button:disabled{opacity:.45;cursor:not-allowed}
@@ -45,11 +49,12 @@ button.danger{background:transparent;border-color:var(--bad);color:var(--bad)}
 :focus-visible{outline:3px solid var(--brand);outline-offset:2px}
 input,select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%}
 textarea{min-height:110px;resize:vertical} label{display:block;font-weight:500;margin:12px 0 4px}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:18px;box-shadow:0 3px 0 color-mix(in srgb,var(--line) 70%,transparent)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
 .grid>*,.cols>*{min-width:0}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px;cursor:pointer;text-align:left;overflow:hidden}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:14px;display:flex;flex-direction:column;gap:8px;cursor:pointer;text-align:left;overflow:hidden;
+  box-shadow:0 3px 0 color-mix(in srgb,var(--line) 70%,transparent)}
 .card{color:var(--ink);font-weight:400;font-size:15px}
 .card:hover{border-color:var(--brand);box-shadow:0 10px 24px #6e51e820}
 .card-visual{display:block;width:calc(100% + 28px);height:132px;object-fit:cover;margin:-14px -14px 4px}
@@ -87,6 +92,10 @@ ul.clean{padding-left:18px;margin:6px 0}
 .thread{display:block;width:100%;text-align:left;background:var(--surface);color:var(--ink);border-color:var(--line);margin:7px 0}
 .thread[aria-current="true"]{border-color:var(--brand);background:var(--soft)}
 .note.colorful{border-left:5px solid var(--pink);background:linear-gradient(120deg,var(--soft),var(--warnbg))}
+.topic-card{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--mint);border-radius:6px;padding:14px;margin:10px 0;box-shadow:0 2px 0 color-mix(in srgb,var(--line) 70%,transparent)}
+.profile-badge{display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:36px;border-radius:50%;background:var(--soft);color:var(--brand);font-weight:700}
+.notebook-title{display:flex;align-items:center;gap:9px}
+.notebook-title:before{content:"";width:11px;height:28px;border-radius:4px;background:repeating-linear-gradient(180deg,var(--pink) 0 3px,transparent 3px 7px);border:1px solid color-mix(in srgb,var(--pink) 60%,transparent)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head><body>
@@ -145,6 +154,8 @@ const KEY='akran-atolyesi-v2';
 let moderatorApps=[];
 let activeComments=[],commentsLoadedFor=null,commentsLoadingFor=null;
 let moderatorComments=[],moderatorReports=[],supportThreads=[],supportMessages=[],selectedSupportThread=null;
+let communityProfiles=[],socialPosts=[],socialReplies=[],socialReports=[],dmThreads=[],dmMessages=[],dmReports=[],userBlocks=[];
+let selectedSocialPost=null,loadedRepliesFor=null,loadingRepliesFor=null,selectedDmThread=null,loadedDmFor=null,loadingDmFor=null,dmTargetId=null,dmSearch='';
 function youtubeVideoId(value){
   try{
     const url=new URL(value.trim());
@@ -184,7 +195,9 @@ function seed(){
     students:[
       {nick:'Ayşe_K',age:16,grade:'10. sınıf',xp:0,done:{},reviewed:{},status:'bekliyor',reqAt:now(),log:['Aydınlatma metni okundu (sürüm 1) · örnek'],creator:{status:'yok',log:[]},sample:true},
       {nick:'Deniz_A',age:17,grade:'11. sınıf',xp:40,done:{},reviewed:{},status:'onaylı',reqAt:now(),log:['Aydınlatma metni okundu (sürüm 1) · örnek'],
-       creator:{status:'incelemede',log:['Aydınlatma metni okundu (sürüm 1) · örnek','Açık rıza verildi (sürüm 1) · örnek','Veli onayı alındı (örnek)'],veli:{ad:'Örnek Veli',iletisim:'örnek@example.com'}},sample:true}
+       creator:{status:'incelemede',log:['Aydınlatma metni okundu (sürüm 1) · örnek','Açık rıza verildi (sürüm 1) · örnek','Veli onayı alındı (örnek)'],veli:{ad:'Örnek Veli',iletisim:'örnek@example.com'}},sample:true},
+      {nick:'Ece_M',age:16,grade:'10. sınıf',xp:95,done:{},reviewed:{},status:'onaylı',reqAt:now(),log:['Örnek öğrenci hesabı'],
+       creator:{status:'yok',log:[]},sample:true}
     ],
     contents:[
       {id:'c1',type:'video',cat:'ders',title:'Denklem terazisi: x\'i bulmak',author:'ElifK',status:'onaylı',sample:true,
@@ -222,12 +235,24 @@ function seed(){
       {id:'demo-comment-1',contentId:'c1',author:'Deniz_A',body:'Terazi benzetmesi iki tarafa aynı işlemi yapmayı hatırlattı. Kontrol adımını da kullanacağım.',status:'approved',createdAt:now()},
       {id:'demo-comment-2',contentId:'c2',author:'Ayşe_K',body:'Hareketleri ağrısız aralıkta yapmak ve tempoyu yavaş başlatmak önemli.',status:'approved',createdAt:now()}
     ],
-    commentReports:[],supportThreads:[],supportMessages:[]
+    commentReports:[],supportThreads:[],supportMessages:[],
+    socialPosts:[
+      {id:'post-demo-1',authorId:'demo-Ece_M',title:'Ders çalışırken masamı nasıl düzenli tutuyorum',body:'Her çalışma oturumunda yalnızca o derse ait defter ve kalemi masada bırakıyorum. Sizde işe yarayan küçük bir düzen alışkanlığı var mı?',status:'published',createdAt:now()},
+      {id:'post-demo-2',authorId:'demo-Deniz_A',title:'Hafta sonu için hobi önerileri',body:'Ekrandan uzak, kısa sürede başlanabilecek bir hobi arıyorum. Çizim, bitki yetiştirme veya başka bir fikir deneyen var mı?',status:'published',createdAt:now()}
+    ],
+    socialReplies:[
+      {id:'reply-demo-1',postId:'post-demo-1',authorId:'demo-Deniz_A',body:'Dersin sonunda masayı iki dakika toparlamak ertesi gün başlamayı kolaylaştırıyor.',status:'published',createdAt:now()}
+    ],
+    socialReports:[],dmThreads:[
+      {id:'dm-demo-1',participant_a:'demo-Deniz_A',participant_b:'demo-Ece_M',requested_by:'demo-Ece_M',status:'pending',created_at:now()}
+    ],
+    dmMessages:[{id:'dm-message-demo-1',thread_id:'dm-demo-1',sender_id:'demo-Ece_M',body:'Selam! Defter düzeniyle ilgili birkaç fikir paylaşabilir miyiz?',created_at:now()}],
+    dmReports:[],userBlocks:[]
   };
 }
 let S=load();bindMe();
-function load(){if(SB)return {session:null,students:[],contents:[],comments:[],supportThreads:[],supportMessages:[],commentReports:[]};let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!(s&&s.students&&s.contents))s=seed();s.comments=s.comments||[];s.supportThreads=s.supportThreads||[];s.supportMessages=s.supportMessages||[];s.commentReports=s.commentReports||[];return s}
-function bindMe(){S.me=(S.session&&S.session.role==='ogrenci')?(S.students.find(x=>x.nick===S.session.nick)||null):null}
+function load(){if(SB)return {session:null,students:[],contents:[],comments:[],supportThreads:[],supportMessages:[],commentReports:[],socialPosts:[],socialReplies:[],socialReports:[],dmThreads:[],dmMessages:[],dmReports:[],userBlocks:[]};let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!(s&&s.students&&s.contents))s=seed();s.comments=s.comments||[];s.supportThreads=s.supportThreads||[];s.supportMessages=s.supportMessages||[];s.commentReports=s.commentReports||[];s.socialPosts=s.socialPosts||[];s.socialReplies=s.socialReplies||[];s.socialReports=s.socialReports||[];s.dmThreads=s.dmThreads||[];s.dmMessages=s.dmMessages||[];s.dmReports=s.dmReports||[];s.userBlocks=s.userBlocks||[];return s}
+function bindMe(){S.me=(S.session&&S.session.role==='ogrenci')?(S.students.find(x=>x.nick===S.session.nick)||null):null;if(S.me&&!S.me.id)S.me.id='demo-'+S.me.nick}
 function save(){if(SB)return;try{const {me,...rest}=S;localStorage.setItem(KEY,JSON.stringify(rest))}catch(e){}}
 let toastT;function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,3200)}
 
@@ -251,7 +276,7 @@ const isCreator=()=>S.me.creator.status==='aktif';
 const blocked=()=>S.me.age<15;
 
 /* ---------- üst alan, sekmeler ---------- */
-const ROUTES=[['kesfet','Keşfet'],['uret','İçerik üret'],['seviye','Seviyem'],['rutbe','Üretici başvurusu'],['destek','Mesajlar'],['yontem','Yöntem ve uyum']];
+const ROUTES=[['kesfet','Keşfet'],['topluluk','Hobi defteri'],['dm','DM'],['uret','İçerik üret'],['seviye','Seviyem'],['rutbe','Üretici başvurusu'],['destek','Destek'],['yontem','Yöntem ve uyum']];
 const MOD_ROUTES=[['moderasyon','Moderasyon'],['destek','Gelen kutusu'],['yontem','Yöntem ve uyum']];
 function route(){const h=location.hash.replace('#','');return h||(S.session&&S.session.role==='moderator'?'moderasyon':'kesfet')}
 function studentActive(){return S.session&&S.session.role==='ogrenci'&&S.me&&S.me.status==='onaylı'}
@@ -264,8 +289,8 @@ function renderTop(){
     $('#me').innerHTML=`<strong>${esc(S.me.nick)}</strong> <span class="muted">${S.me.age} yaş · ${esc(S.me.grade)}</span> <span class="tag">${lv}</span>${isCreator()?`<span class="tag amber">${cl.lv>=0?C_LEVELS[cl.lv].name:'Üretici'}</span>`:''}<button class="ghost" data-act="logout">Çıkış</button>`;
     if(studentActive())tabs=ROUTES;
   }
-  const r=route().split('-')[0];
-  $('#tabs').innerHTML=tabs.map(([k,t])=>`<a href="#${k}" ${r===k||(r==='icerik'&&k==='kesfet')?'aria-current="page"':''}>${t}</a>`).join('');
+  const r=route().split('-')[0],active=r==='konu'||r==='profil'?'topluluk':r;
+  $('#tabs').innerHTML=tabs.map(([k,t])=>`<a href="#${k}" ${active===k||(active==='icerik'&&k==='kesfet')?'aria-current="page"':''}>${t}</a>`).join('');
 }
 
 /* ---------- Giriş ekranı ---------- */
@@ -336,6 +361,8 @@ function mapProfile(p,cons){
 async function refresh(){
   S.session=null;S.me=null;S.students=[];S.contents=[];moderatorApps=[];
   moderatorComments=[];moderatorReports=[];supportThreads=[];supportMessages=[];selectedSupportThread=null;
+  communityProfiles=[];socialPosts=[];socialReplies=[];socialReports=[];dmThreads=[];dmMessages=[];dmReports=[];userBlocks=[];
+  selectedSocialPost=null;loadedRepliesFor=null;loadingRepliesFor=null;selectedDmThread=null;loadedDmFor=null;loadingDmFor=null;dmTargetId=null;
   activeComments=[];commentsLoadedFor=null;commentsLoadingFor=null;
   const {data:sd}=await SB.auth.getSession();const session=sd&&sd.session;
   if(!session)return;
@@ -349,12 +376,18 @@ async function refresh(){
     q.push(SB.from('content_comments').select('*').order('created_at',{ascending:false}));
     q.push(SB.from('content_comment_reports').select('*').eq('status','pending').order('created_at'));
     q.push(SB.from('support_threads').select('id,student_id,status,created_at').order('created_at',{ascending:false}));
+    q.push(SB.from('social_reports').select('*').eq('status','pending').order('created_at',{ascending:false}));
+    q.push(SB.from('dm_reports').select('*').eq('status','pending').order('created_at',{ascending:false}));
   }
   else q.push(
     SB.from('attempts').select('content_id,pre,post').eq('user_id',uid),
     SB.from('reviews').select('content_id').eq('user_id',uid),
     SB.from('my_xp').select('xp').maybeSingle(),
-    SB.from('support_threads').select('id,student_id,status,created_at').eq('student_id',uid).order('created_at',{ascending:false})
+    SB.from('support_threads').select('id,student_id,status,created_at').eq('student_id',uid).order('created_at',{ascending:false}),
+    SB.from('community_profiles').select('*').order('nick'),
+    SB.from('social_posts').select('*').eq('status','published').order('created_at',{ascending:false}).limit(100),
+    SB.from('dm_threads').select('*').or(`participant_a.eq.${uid},participant_b.eq.${uid}`).order('created_at',{ascending:false}),
+    SB.from('user_blocks').select('*').or(`blocker_id.eq.${uid},blocked_id.eq.${uid}`)
   );
   const res=await Promise.all(q);
   const bad=res.find(r=>r.error);if(bad)throw bad.error;
@@ -372,6 +405,21 @@ async function refresh(){
     moderatorComments=res[4].data||[];
     moderatorReports=res[5].data||[];
     supportThreads=res[6].data||[];
+    socialReports=res[7].data||[];
+    dmReports=res[8].data||[];
+    await Promise.all([
+      ...socialReports.map(async r=>{
+        const table=r.post_id?'social_posts':'social_replies',id=r.post_id||r.reply_id;
+        const {data,error}=await SB.from(table).select('*').eq('id',id).maybeSingle();
+        if(error)throw error;
+        r.target=data;
+      }),
+      ...dmReports.map(async r=>{
+        const {data,error}=await SB.from('dm_messages').select('*').eq('id',r.message_id).maybeSingle();
+        if(error)throw error;
+        r.message=data;
+      })
+    ]);
   }
   else{
     const me=mapProfile(prof,cons);
@@ -380,6 +428,10 @@ async function refresh(){
     me.xp=res[4].data?+res[4].data.xp:0;
     S.me=me;S.students=[me];S.session={role:'ogrenci',nick:me.nick};
     supportThreads=res[5].data||[];
+    communityProfiles=res[6].data||[];
+    socialPosts=res[7].data||[];
+    dmThreads=res[8].data||[];
+    userBlocks=res[9].data||[];
     const thread=supportThreads.find(x=>x.status==='open')||supportThreads[0];
     if(thread){
       selectedSupportThread=thread.id;
@@ -715,6 +767,8 @@ function viewMod(){
   const acc=S.students.filter(x=>x.status==='bekliyor'), cre=S.students.filter(x=>x.status==='onaylı'&&['veli','incelemede'].includes(x.creator.status)), p=S.contents.filter(c=>c.status==='bekliyor');
   const allComments=SB?moderatorComments:S.comments, pendingComments=allComments.filter(x=>x.status==='pending');
   const reports=SB?moderatorReports:S.commentReports.filter(x=>x.status==='pending');
+  const publicReports=SB?socialReports:S.socialReports.filter(x=>x.status==='pending');
+  const privateReports=SB?dmReports:S.dmReports.filter(x=>x.status==='pending');
   const logs=x=>`<details><summary class="muted">Onay kayıtları</summary><ul class="clean muted">${(x.creator.log||[]).map(l=>`<li>${esc(l)}</li>`).join('')}</ul></details>`;
   return `<h2>Moderasyon</h2><p class="muted">Bekleyen: ${moderatorApps.length} moderatör başvurusu · ${acc.length} hesap isteği · ${cre.length} üretici başvurusu · ${p.length} içerik · ${pendingComments.length} yorum · ${reports.length} bildirim</p>
   <div class="panel"><h3>Moderatör başvuruları</h3>${moderatorApps.length?moderatorApps.map(a=>`<div class="qb">
@@ -736,6 +790,21 @@ function viewMod(){
     ${pendingComments.length?pendingComments.map(x=>{const c=S.contents.find(y=>y.id===x.content_id||y.id===x.contentId);return `<div class="qb"><strong>${esc(x.author_nick||x.author||'Öğrenci')}</strong> · ${esc(c?c.title:'Eğitim içeriği')}<p>${esc(x.body)}</p><div class="row"><button data-comment-review="approved" data-id="${esc(x.id)}">Yorumu yayınla</button><button class="danger" data-comment-review="rejected" data-id="${esc(x.id)}">Reddet</button></div></div>`}).join(''):'<p class="muted">Bekleyen yorum yok.</p>'}
   ${reports.length?`<h3 style="margin-top:18px">Bildirilen yorumlar</h3>${reports.map(r=>{const comment=allComments.find(x=>x.id===r.comment_id||x.id===r.commentId);return `<div class="qb"><strong>Bildirim nedeni:</strong> ${esc(r.reason)}<p>${esc(comment?comment.body:'Yorum bulunamadı')}</p><button class="ghost" data-report-review="${esc(r.id)}">Bildirimi incelendi olarak işaretle</button></div>`}).join('')}`:''}
   </div>
+  <div class="panel" style="margin-top:14px"><h3>Topluluk denetimi</h3><p class="muted">Paylaşımlar anında yayımlanır. Moderatörler bildirimleri inceleyip herkese açık paylaşımı akıştan kaldırabilir. Özel mesaj içeriği yalnızca bildirildiğinde moderatör incelemesine açılır.</p>
+    <h3>Hobi defteri bildirimleri (${publicReports.length})</h3>
+    ${publicReports.length?publicReports.map(r=>{
+      const isPost=Boolean(r.post_id||r.postId),targetId=r.post_id||r.reply_id||r.postId||r.replyId;
+      const target=r.target||(isPost?S.socialPosts.find(x=>x.id===targetId):S.socialReplies.find(x=>x.id===targetId));
+      const text=isPost?target?.title||target?.body:target?.body;
+      return `<div class="qb"><strong>${isPost?'Konu':'Yanıt'} bildirimi</strong><p><strong>Neden:</strong> ${esc(r.reason)}</p><p>${esc(text||'Paylaşım bulunamadı')}</p><div class="row"><button class="danger" data-social-hide="${isPost?'post':'reply'}" data-id="${esc(targetId||'')}">Akıştan kaldır</button><button class="ghost" data-social-review="true" data-id="${esc(r.id)}">İncelendi</button></div></div>`;
+    }).join(''):'<p class="muted">Bekleyen topluluk bildirimi yok.</p>'}
+    <h3 style="margin-top:18px">Özel mesaj bildirimleri (${privateReports.length})</h3>
+    ${privateReports.length?privateReports.map(r=>{
+      const message=r.message||(SB?null:S.dmMessages.find(x=>x.id===(r.message_id||r.messageId)));
+      const sender=message&&profileFor(message.sender_id||message.senderId);
+      return `<div class="qb"><strong>DM bildirimi${sender?' · '+esc(sender.nick):''}</strong><p><strong>Neden:</strong> ${esc(r.reason)}</p><p>${esc(message?message.body:'Mesaj bulunamadı')}</p><button class="ghost" data-dm-review="true" data-id="${esc(r.id)}">İncelendi</button></div>`;
+    }).join(''):'<p class="muted">Bekleyen özel mesaj bildirimi yok.</p>'}
+  </div>
   <div class="panel" style="margin-top:14px"><h3>Tüm öğrenciler</h3><div class="scroll"><table><tr><th>Takma ad</th><th>Yaş</th><th>Sınıf</th><th>Hesap</th><th>Üretici</th></tr>${S.students.map(x=>`<tr><td>${esc(x.nick)}</td><td>${x.age}</td><td>${esc(x.grade)}</td><td>${x.status}</td><td>${CST[x.creator.status]}</td></tr>`).join('')}</table></div></div>`;
 }
 
@@ -745,11 +814,11 @@ function viewSupport(){
   const thread=isMod?threads.find(x=>x.id===selectedSupportThread):ownThreads.find(x=>x.status==='open')||ownThreads[0];
   if(!SB&&!isMod&&thread)supportMessages=S.supportMessages.filter(x=>x.threadId===thread.id);
   if(isMod){
-    return `<h2>Gelen kutusu</h2><p class="note colorful">Bu kutu öğrenciler ile moderasyon ekibi arasındaki destek görüşmeleri içindir. Öğrenciler birbirlerine özel mesaj gönderemez.</p><p><button class="ghost" data-act="refresh-support">Gelen kutusunu yenile</button></p>
+    return `<h2>Gelen kutusu</h2><p class="note colorful">Bu kutu öğrenci–moderatör destek görüşmeleri içindir. Akran sohbet istekleri ayrı DM alanında görünür; bildirilen özel mesajlar Moderasyon bölümüne düşer.</p><p><button class="ghost" data-act="refresh-support">Gelen kutusunu yenile</button></p>
       <div class="cols"><div class="panel"><h3>Öğrenci talepleri</h3>${threads.length?threads.map(t=>{const student=S.students.find(x=>x.id===t.student_id||x.nick===t.studentNick);return `<button class="thread" data-thread="${esc(t.id)}" aria-current="${t.id===selectedSupportThread}"><strong>${esc(student?student.nick:t.studentNick||'Öğrenci')}</strong><br><span class="muted">${esc(t.created_at?trDate(t.created_at):t.createdAt||'')}</span></button>`}).join(''):'<p class="muted">Henüz destek mesajı yok.</p>'}</div>
       <div class="panel"><div class="row"><h3>${thread?'Destek görüşmesi':'Bir görüşme seç'}</h3>${thread?`<button class="ghost" data-act="clear-thread">Görüşme listesini göster</button><button class="ghost" data-thread-status="${thread.status==='open'?'closed':'open'}" data-id="${esc(thread.id)}">${thread.status==='open'?'Görüşmeyi kapat':'Yeniden aç'}</button>`:''}</div>${thread?`${supportMessagesHtml(thread,true)}${thread.status==='open'?supportComposer():`<p class="note">Bu görüşme kapalı. Öğrenci yeni mesaj gönderemez.</p>`}`:'<p class="muted">Öğrenci mesajlarını ve yanıtlarını burada görebilirsin.</p>'}</div></div>`;
   }
-  return `<h2>Mesajlar</h2><p class="note colorful">Bu özel destek kutusunu yalnızca sen ve EduTwin moderatörleri görebilir. Başka öğrencilere özel mesaj gönderme özelliği yoktur. Parola, telefon, e-posta veya başka kişisel bilgi paylaşma.</p>
+  return `<h2>Moderatör desteği</h2><p class="note colorful">Bu özel destek kutusunu yalnızca sen ve EduTwin moderatörleri görebilir. Akranlarla sohbet için DM sekmesini kullan; parola, telefon, e-posta veya başka kişisel bilgi paylaşma.</p>
     <div class="panel"><div class="row"><h3>Moderatör desteği</h3><button class="ghost" data-act="refresh-support">Yenile</button></div>${thread?supportMessagesHtml(thread,false):'<p class="muted">Henüz görüşme başlatmadın. Bir mesaj gönderdiğinde moderatörlerle özel destek görüşmesi açılır.</p>'}${thread&&thread.status==='closed'?'<p class="muted">Önceki görüşme kapatılmış. Yeni bir mesaj yeni destek görüşmesi başlatır.</p>':''}${supportComposer()}</div>`;
 }
 function supportMessagesHtml(thread,isMod){
@@ -802,6 +871,259 @@ async function sendSupportMessage(){
   }catch(error){toast(sbMsg(error))}
 }
 
+/* ---------- Hobi defteri, profiller ve birebir sohbet ---------- */
+function publicProfiles(){
+  if(SB)return communityProfiles;
+  return S.students.filter(x=>x.status==='onaylı').map(x=>{
+    const cr=creatorOf(x.nick);
+    return {id:x.id||'demo-'+x.nick,nick:x.nick,xp:x.xp||0,is_creator:x.creator.status==='aktif',
+      content_count:cr.nc,learning_attempts:cr.att,creator_score:cr.score};
+  });
+}
+function profileFor(id){return publicProfiles().find(x=>x.id===id)||S.students.find(x=>x.id===id)||(S.me&&S.me.id===id?S.me:null)}
+function profileLink(id,nick){return `<button class="ghost" data-profile="${esc(id)}">${esc(nick||'Öğrenci')}</button>`}
+function postRows(){return SB?socialPosts:S.socialPosts}
+function replyRows(){return SB?socialReplies:S.socialReplies}
+function blockRows(){return SB?userBlocks:S.userBlocks}
+function isBlockedWith(id){return blockRows().some(x=>(x.blocker_id===S.me.id&&x.blocked_id===id)||(x.blocker_id===id&&x.blocked_id===S.me.id)||(x.blockerId===S.me.id&&x.blockedId===id)||(x.blockerId===id&&x.blockedId===S.me.id))}
+function hasOwnBlock(id){return blockRows().some(x=>(x.blocker_id===S.me.id&&x.blocked_id===id)||(x.blockerId===S.me.id&&x.blockedId===id))}
+function postAuthorId(post){return post.author_id||post.authorId}
+function postDate(row){return row.created_at?trDate(row.created_at):row.createdAt||''}
+async function ensureSocialReplies(postId){
+  if(loadedRepliesFor===postId||loadingRepliesFor===postId)return;
+  loadingRepliesFor=postId;
+  try{
+    if(SB){
+      const {data,error}=await SB.from('social_replies').select('*').eq('post_id',postId).eq('status','published').order('created_at');
+      if(error)throw error;
+      if(loadingRepliesFor===postId)socialReplies=data||[];
+    }else socialReplies=S.socialReplies.filter(x=>x.postId===postId&&x.status==='published');
+    if(loadingRepliesFor===postId){loadedRepliesFor=postId;loadingRepliesFor=null;render()}
+  }catch(error){loadingRepliesFor=null;toast(sbMsg(error))}
+}
+function reportSocialForm(kind,id){
+  return `<details class="muted"><summary>Paylaşımı bildir</summary><label for="social-report-${kind}-${esc(id)}">Nedeni (3–300 karakter)</label><textarea id="social-report-${kind}-${esc(id)}" maxlength="300" style="min-height:70px"></textarea><button class="ghost" data-social-report="${kind}" data-id="${esc(id)}">Moderatöre bildir</button></details>`;
+}
+function viewCommunity(postId=null){
+  if(blocked())return lockHtml();
+  const rows=postRows().filter(x=>x.status==='published'||postAuthorId(x)===S.me.id)
+    .filter(x=>!isBlockedWith(postAuthorId(x)));
+  if(postId){
+    const post=rows.find(x=>x.id===postId);
+    if(!post)return '<p class="note">Bu paylaşım bulunamadı veya artık görünür değil.</p>';
+    if(loadedRepliesFor!==post.id)ensureSocialReplies(post.id);
+    const author=profileFor(postAuthorId(post)),replies=loadedRepliesFor===post.id?replyRows().filter(x=>x.post_id===post.id||x.postId===post.id):[];
+    return `<p><a href="#topluluk">← Hobi defterine dön</a></p><h2 class="notebook-title">${esc(post.title)}</h2>
+      <article class="topic-card"><div class="row"><span class="profile-badge">${esc((author?.nick||'?').slice(0,1).toUpperCase())}</span>${profileLink(postAuthorId(post),author?.nick)}<span class="muted">${esc(postDate(post))}</span></div>
+      <p style="white-space:pre-wrap;margin-top:8px">${esc(post.body)}</p>${postAuthorId(post)===S.me.id?`<button class="ghost" data-social-delete="post" data-id="${esc(post.id)}">Paylaşımı sil</button>`:reportSocialForm('post',post.id)}</article>
+      <section class="panel"><h3>Yorumlar</h3>${replies.length?replies.map(x=>{const rid=x.author_id||x.authorId,p=profileFor(rid);return `<div class="comment"><div class="row">${profileLink(rid,p?.nick)}<span class="muted">${esc(postDate(x))}</span></div><p style="white-space:pre-wrap">${esc(x.body)}</p>${rid===S.me.id?`<button class="ghost" data-social-delete="reply" data-id="${esc(x.id)}">Yanıtı sil</button>`:reportSocialForm('reply',x.id)}</div>`}).join(''):'<p class="muted">Henüz yanıt yok.</p>'}
+      <label for="social-reply">Yanıtın</label><textarea id="social-reply" maxlength="1000" placeholder="Nazik ve konuya uygun bir yanıt yaz."></textarea>
+      <div class="row"><span class="muted">En fazla 1000 karakter</span><button data-act="social-reply" data-id="${esc(post.id)}">Yanıtla</button></div></section>`;
+  }
+  return `<div class="row"><h2 class="notebook-title">Hobi defteri</h2><button class="ghost" data-act="refresh-community">Akışı yenile</button></div><p class="note colorful">Fikirlerini paylaş, birbirinden öğren. Gerçek ad, okul, adres, telefon, e-posta veya başka özel bilgileri yazma. Paylaşımlar anında görünür; uygunsuz içerikleri bildirebilirsin.</p>
+    <section class="panel"><h3>Yeni konu aç</h3><label for="social-title">Konu başlığı</label><input id="social-title" maxlength="120" placeholder="Örn. Suluboyaya başlamak için ne gerekir?">
+    <label for="social-body">Paylaşım</label><textarea id="social-body" maxlength="3000" placeholder="Konuya dair düşünceni ya da sorunu yaz."></textarea>
+    <div class="row"><span class="muted">Başlık 4–120, paylaşım 1–3000 karakter</span><button data-act="social-post">Paylaş</button></div></section>
+    <h3 style="margin-top:18px">Topluluktan</h3>${rows.length?rows.map(post=>{
+      const aid=postAuthorId(post),p=profileFor(aid);
+      return `<article class="topic-card"><div class="row"><span class="profile-badge">${esc((p?.nick||'?').slice(0,1).toUpperCase())}</span>${profileLink(aid,p?.nick)}<span class="muted">${esc(postDate(post))}</span></div>
+        <h3 style="margin:8px 0"><a href="#konu-${encodeURIComponent(post.id)}">${esc(post.title)}</a></h3><p>${esc(post.body.length>220?post.body.slice(0,220)+'…':post.body)}</p>
+        <div class="row"><a class="btn" href="#konu-${encodeURIComponent(post.id)}" style="text-decoration:none">Konuya katıl</a>${aid===S.me.id?`<button class="ghost" data-social-delete="post" data-id="${esc(post.id)}">Sil</button>`:reportSocialForm('post',post.id)}</div></article>`;
+    }).join(''):'<p class="muted">Henüz konu yok. İlk paylaşımı sen başlatabilirsin.</p>'}`;
+}
+function viewProfile(id){
+  if(blocked())return lockHtml();
+  const p=profileFor(id);
+  if(!p)return '<p class="note">Bu profil görünür değil.</p>';
+  const mine=id===S.me.id,xp=Number(p.xp)||0,ul=userLevel(xp);
+  const isProducer=Boolean(p.is_creator||p.creator?.status==='aktif');
+  const creatorScore=Number(p.creator_score)||0,contentCount=Number(p.content_count)||0,attemptCount=Number(p.learning_attempts)||0;
+  const posts=postRows().filter(x=>postAuthorId(x)===id&&x.status==='published');
+  const lessons=S.contents.filter(x=>x.author===p.nick&&x.status==='onaylı');
+  const cl=creatorLevel(contentCount,attemptCount,creatorScore);
+  return `<p><a href="#topluluk">← Hobi defterine dön</a></p><section class="panel"><div class="row"><span class="profile-badge">${esc(p.nick.slice(0,1).toUpperCase())}</span><div><h2>${esc(p.nick)}</h2><span class="tag">${U_LEVELS[ul].name}</span>${isProducer&&cl>=0?`<span class="tag amber">${C_LEVELS[cl].name}</span>`:''}</div></div>
+    <div class="cols" style="margin-top:16px"><div><div class="muted">Öğrenen puanı</div><div class="score">${xp} XP</div></div><div><div class="muted">Topluluk paylaşımı</div><div class="score">${posts.length}</div></div>
+    ${isProducer?`<div><div class="muted">Öğrenme etkisi puanı</div><div class="score">${fmt(creatorScore,1)} / 100</div><p class="muted">${contentCount} onaylı eğitim · ${attemptCount} öğrenme denemesi</p></div>`:''}</div>
+    <p class="note" style="margin-top:14px">Profilde yalnızca takma ad, seviye ve puanlar görünür; yaş ve iletişim bilgileri gösterilmez.</p>
+    ${mine?'':isBlockedWith(id)?'<p class="note">Bu profille özel sohbet engelli.</p>':`<button data-dm-start="${esc(id)}">Sohbet isteği gönder</button>`}</section>
+    <section class="panel" style="margin-top:14px"><h3>Paylaşımları</h3>${posts.length?posts.map(x=>`<div class="topic-card"><a href="#konu-${encodeURIComponent(x.id)}"><strong>${esc(x.title)}</strong></a><p>${esc(x.body.length>180?x.body.slice(0,180)+'…':x.body)}</p></div>`).join(''):'<p class="muted">Henüz herkese açık paylaşımı yok.</p>'}</section>
+    <section class="panel" style="margin-top:14px"><h3>Eğitim içerikleri</h3>${lessons.length?lessons.map(x=>`<p><a href="#icerik-${encodeURIComponent(x.id)}">${esc(x.title)}</a></p>`).join(''):'<p class="muted">Henüz onaylı eğitim içeriği yok.</p>'}</section>`;
+}
+function threadPeerId(thread){return thread.participant_a===S.me.id?thread.participant_b:thread.participant_a}
+function threadIncoming(thread){return thread.requested_by!==S.me.id}
+async function ensureDmMessages(threadId){
+  if(loadedDmFor===threadId||loadingDmFor===threadId)return;
+  loadingDmFor=threadId;
+  try{
+    if(SB){
+      const {data,error}=await SB.from('dm_messages').select('*').eq('thread_id',threadId).order('created_at');
+      if(error)throw error;
+      if(loadingDmFor===threadId)dmMessages=data||[];
+    }else dmMessages=S.dmMessages.filter(x=>x.thread_id===threadId);
+    if(loadingDmFor===threadId){loadedDmFor=threadId;loadingDmFor=null;render()}
+  }catch(error){loadingDmFor=null;toast(sbMsg(error))}
+}
+function viewDm(){
+  if(blocked())return lockHtml();
+  const threads=SB?dmThreads:S.dmThreads,profiles=publicProfiles().filter(x=>x.id!==S.me.id);
+  const pairThread=dmTargetId?threads.find(x=>x.participant_a===S.me.id&&x.participant_b===dmTargetId||x.participant_b===S.me.id&&x.participant_a===dmTargetId):null;
+  const selected=threads.find(x=>x.id===selectedDmThread)||pairThread||(!dmTargetId?threads.find(x=>x.status==='pending'&&threadIncoming(x))||threads.find(x=>x.status==='accepted'):null);
+  if(selected){selectedDmThread=selected.id;dmTargetId=null}
+  const peerId=selected?threadPeerId(selected):dmTargetId,peer=profileFor(peerId),blockedPeer=peerId?isBlockedWith(peerId):false;
+  if(selected&&loadedDmFor!==selected.id)ensureDmMessages(selected.id);
+  const rows=selected&&loadedDmFor===selected.id?dmMessages.filter(x=>x.thread_id===selected.id):[];
+  const incoming=selected&&selected.status==='pending'&&threadIncoming(selected);
+  const pendingOut=selected&&selected.status==='pending'&&!threadIncoming(selected);
+  const contactHtml=profiles.filter(x=>x.nick.toLocaleLowerCase('tr').includes(dmSearch.toLocaleLowerCase('tr')))
+    .map(x=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:7px 0">${profileLink(x.id,x.nick)}<button class="ghost" data-dm-start="${esc(x.id)}">İstek gönder</button></div>`).join('');
+  const convo=selected?`<div class="row"><span class="profile-badge">${esc((peer?.nick||'?').slice(0,1).toUpperCase())}</span><h3>${esc(peer?.nick||'Kullanıcı')}</h3>${peer?profileLink(peer.id,'Profili gör'):''}</div>
+    ${incoming?'<p class="note">Bu bir sohbet isteği. Kabul etmeden önce yalnızca ilk mesajı görürsün.</p>':''}
+    ${pendingOut?'<p class="note">Sohbet isteğin gönderildi. Karşı taraf kabul ederse devam edebilirsin.</p>':''}
+    ${selected.status==='rejected'?'<p class="note">Bu sohbet isteği reddedildi.</p>':''}
+    <div class="message-list" aria-live="polite">${rows.length?rows.map(m=>{const own=m.sender_id===S.me.id;return `<div class="message ${own?'mine':''}"><small>${own?'Sen':esc(peer?.nick||'Kullanıcı')} · ${esc(postDate(m))}</small>${esc(m.body)}${!own?reportSocialForm('dm',m.id):''}</div>`}).join(''):'<p class="muted">Henüz mesaj yok.</p>'}</div>
+    ${blockedPeer?'<p class="note">Bu kullanıcıyla mesajlaşma engelli. Engeli yalnızca seni engelleyen kişi kaldırabilir.</p>':''}
+    ${incoming&&!blockedPeer?`<div class="row"><button data-dm-response="accepted" data-id="${esc(selected.id)}">Kabul et</button><button class="danger" data-dm-response="rejected" data-id="${esc(selected.id)}">Reddet</button></div>`:''}
+    ${selected.status==='accepted'&&!blockedPeer?`<label for="dm-body">Mesaj</label><textarea id="dm-body" maxlength="2000" placeholder="Kişisel bilgilerini paylaşma."></textarea><div class="row"><span class="muted">En fazla 2000 karakter</span><button data-act="dm-send">Gönder</button></div>`:''}
+    ${peer?`<p style="margin-top:12px">${hasOwnBlock(peer.id)?`<button class="ghost" data-act="unblock-user" data-id="${esc(peer.id)}">Engeli kaldır</button>`:blockedPeer?'<span class="muted">Bu kullanıcı seni engellemiş.</span>':`<button class="ghost" data-act="block-user" data-id="${esc(peer.id)}">Kullanıcıyı engelle</button>`}</p>`:''}`
+    :peer?`<div class="row"><span class="profile-badge">${esc(peer.nick.slice(0,1).toUpperCase())}</span><h3>${esc(peer.nick)} için istek</h3></div>
+      ${blockedPeer?'<p class="note">Bu kullanıcıyla sohbet başlatılamaz; engel durumunu kontrol et.</p>':`<p class="muted">İlk mesajı yalnızca bir kez gönderebilirsin. Karşı taraf kabul ederse mesajlaşma açılır.</p><label for="dm-request-body">İlk mesaj</label><textarea id="dm-request-body" maxlength="1000" placeholder="Kibarca kendini tanıt; kişisel bilgi paylaşma."></textarea><button data-act="dm-request">Sohbet isteği gönder</button>`}`
+    :'<p class="muted">Bir profil seçerek sohbet isteği başlat.</p>';
+  return `<div class="row"><h2 class="notebook-title">DM defteri</h2><button class="ghost" data-act="refresh-dm">Sohbetleri yenile</button></div><p class="note colorful">Özel mesajlar ancak karşı taraf sohbet isteğini kabul edince devam eder. Engelleme ve bildirme seçenekleri vardır. Özel konuşmalar güvenli alan garantisi değildir; kişisel bilgi, fotoğraf, parola veya iletişim adresi paylaşma.</p>
+    <div class="cols"><section class="panel"><h3>Gelen ve giden istekler</h3>${threads.length?threads.map(t=>{const p=profileFor(threadPeerId(t)),label=t.status==='pending'?(threadIncoming(t)?'Gelen istek':'Bekliyor'):t.status==='accepted'?'Sohbet':'Reddedildi';return `<button class="thread" data-dm-thread="${esc(t.id)}" aria-current="${t.id===selectedDmThread}"><strong>${esc(p?.nick||'Kullanıcı')}</strong><br><span class="muted">${label}</span></button>`}).join(''):'<p class="muted">Henüz sohbet yok.</p>'}
+    <h3 style="margin-top:18px">Kullanıcı bul</h3><label for="dm-search">Takma ada göre ara</label><input id="dm-search" value="${esc(dmSearch)}" placeholder="Takma ad">
+    <div style="max-height:300px;overflow:auto">${contactHtml||'<p class="muted">Eşleşen kullanıcı yok.</p>'}</div></section>
+    <section class="panel"><h3>Özel sohbet</h3>${convo}</section></div>`;
+}
+async function createSocialPost(){
+  const title=$('#social-title').value.trim(),body=$('#social-body').value.trim();
+  if(title.length<4||title.length>120||body.length<1||body.length>3000)return toast('Başlık 4–120, paylaşım 1–3000 karakter olmalı.');
+  try{
+    if(SB){
+      const {data,error}=await SB.from('social_posts').insert({title,body}).select('*').single();
+      if(error)throw error;
+      socialPosts=[data,...socialPosts];
+    }else{
+      const row={id:'post-'+Date.now(),authorId:S.me.id,title,body,status:'published',createdAt:new Date().toISOString()};
+      S.socialPosts.unshift(row);socialPosts=S.socialPosts;save();
+    }
+    render();toast('Paylaşım yayımlandı.');
+  }catch(error){toast(sbMsg(error))}
+}
+async function replySocialPost(postId){
+  const body=$('#social-reply').value.trim();
+  if(body.length<1||body.length>1000)return toast('Yanıt 1–1000 karakter olmalı.');
+  try{
+    if(SB){
+      const {data,error}=await SB.from('social_replies').insert({post_id:postId,body}).select('*').single();
+      if(error)throw error;
+      socialReplies=[...socialReplies,data];
+    }else{
+      const row={id:'reply-'+Date.now(),postId,authorId:S.me.id,body,status:'published',createdAt:new Date().toISOString()};
+      S.socialReplies.push(row);socialReplies=S.socialReplies;save();
+    }
+    render();toast('Yanıt yayımlandı.');
+  }catch(error){toast(sbMsg(error))}
+}
+async function reportSocial(kind,id){
+  const field=document.getElementById(`social-report-${kind}-${id}`);
+  if(!field)return toast('Bildirim alanı bulunamadı; sayfayı yenile.');
+  const reason=field.value.trim();
+  if(reason.length<3||reason.length>300)return toast('Bildirim nedeni 3–300 karakter olmalı.');
+  try{
+    if(SB){
+      const values={reporter_id:S.me.id,reason};
+      if(kind==='post')values.post_id=id;else if(kind==='reply')values.reply_id=id;else values.message_id=id;
+      const table=kind==='dm'?'dm_reports':'social_reports',{error}=await SB.from(table).insert(values);
+      if(error)throw error;
+    }else{
+      const store=kind==='dm'?S.dmReports:S.socialReports;
+      if(store.some(x=>(kind==='post'?x.postId===id:kind==='reply'?x.replyId===id:x.messageId===id)&&x.reporterId===S.me.id))return toast('Bu öğeyi zaten bildirdin.');
+      store.push({id:'report-'+Date.now(),reporterId:S.me.id,reason,status:'pending',...(kind==='post'?{postId:id}:kind==='reply'?{replyId:id}:{messageId:id})});save();
+    }
+    toast('Bildirim moderatör ekibine iletildi.');
+  }catch(error){toast(/duplicate|unique/i.test(error.message||'')?'Bu öğeyi zaten bildirdin.':sbMsg(error))}
+}
+async function deleteSocial(kind,id){
+  try{
+    if(SB){
+      const table=kind==='post'?'social_posts':'social_replies',{error}=await SB.from(table).delete().eq('id',id);
+      if(error)throw error;
+      if(kind==='post')socialPosts=socialPosts.filter(x=>x.id!==id);else socialReplies=socialReplies.filter(x=>x.id!==id);
+    }else{
+      if(kind==='post'){S.socialPosts=S.socialPosts.filter(x=>x.id!==id);S.socialReplies=S.socialReplies.filter(x=>x.postId!==id);socialPosts=S.socialPosts;socialReplies=S.socialReplies}
+      else{S.socialReplies=S.socialReplies.filter(x=>x.id!==id);socialReplies=S.socialReplies}
+      save();
+    }
+    if(kind==='post'&&location.hash.startsWith('#konu-'))location.hash='#topluluk';else render();
+    toast('Paylaşım silindi.');
+  }catch(error){toast(sbMsg(error))}
+}
+async function createDmRequest(recipientId){
+  const body=$('#dm-request-body').value.trim();
+  if(body.length<1||body.length>1000)return toast('İlk mesaj 1–1000 karakter olmalı.');
+  if(isBlockedWith(recipientId))return toast('Engel bulunan kullanıcıya istek gönderilemez.');
+  try{
+    if(SB){
+      const {data,error}=await SB.rpc('create_dm_request',{p_recipient:recipientId,p_body:body});
+      if(error)throw error;
+      await refresh();selectedDmThread=data;dmTargetId=null;await ensureDmMessages(data);
+    }else{
+      if(S.dmThreads.some(x=>(x.participant_a===S.me.id&&x.participant_b===recipientId)||(x.participant_b===S.me.id&&x.participant_a===recipientId)))return toast('Bu kullanıcıyla daha önce sohbet isteği oluşturulmuş.');
+      const id='dm-'+Date.now(),thread={id,participant_a:[S.me.id,recipientId].sort()[0],participant_b:[S.me.id,recipientId].sort()[1],requested_by:S.me.id,status:'pending',created_at:new Date().toISOString()};
+      S.dmThreads.unshift(thread);S.dmMessages.push({id:'msg-'+Date.now(),thread_id:id,sender_id:S.me.id,body,created_at:new Date().toISOString()});dmThreads=S.dmThreads;dmMessages=S.dmMessages;selectedDmThread=id;dmTargetId=null;save();
+    }
+    render();toast('Sohbet isteği gönderildi. Yanıt gelene kadar yeni mesaj gönderemezsin.');
+  }catch(error){
+    if(error.code==='23505'||/duplicate|unique/i.test(error.message||''))return toast('Bu kullanıcıyla daha önce sohbet isteği gönderilmiş.');
+    toast(sbMsg(error))
+  }
+}
+async function respondDmRequest(threadId,status){
+  try{
+    if(SB){
+      const {error}=await SB.rpc('respond_to_dm_request',{p_thread:threadId,p_status:status});
+      if(error)throw error;
+      await refresh();selectedDmThread=threadId;await ensureDmMessages(threadId);
+    }else{
+      const thread=S.dmThreads.find(x=>x.id===threadId);
+      if(!thread||thread.requested_by===S.me.id||thread.status!=='pending')return toast('Bu isteği yanıtlayamazsın.');
+      thread.status=status;dmThreads=S.dmThreads;save();
+    }
+    render();toast(status==='accepted'?'Sohbet kabul edildi.':'Sohbet isteği reddedildi.');
+  }catch(error){toast(sbMsg(error))}
+}
+async function sendDmMessage(){
+  const body=$('#dm-body').value.trim(),thread=dmThreads.find(x=>x.id===selectedDmThread)||S.dmThreads.find(x=>x.id===selectedDmThread);
+  if(!thread||thread.status!=='accepted')return toast('Önce kabul edilmiş bir sohbet seç.');
+  if(body.length<1||body.length>2000)return toast('Mesaj 1–2000 karakter olmalı.');
+  if(isBlockedWith(threadPeerId(thread)))return toast('Bu kullanıcıyla mesajlaşma engelli.');
+  try{
+    if(SB){
+      const {error}=await SB.from('dm_messages').insert({thread_id:thread.id,body});
+      if(error)throw error;
+      loadedDmFor=null;await ensureDmMessages(thread.id);
+    }else{
+      S.dmMessages.push({id:'msg-'+Date.now(),thread_id:thread.id,sender_id:S.me.id,body,created_at:new Date().toISOString()});dmMessages=S.dmMessages;save();
+    }
+    render();toast('Mesaj gönderildi.');
+  }catch(error){toast(sbMsg(error))}
+}
+async function toggleUserBlock(id,blocked){
+  try{
+    if(SB){
+      const request=blocked?SB.from('user_blocks').delete().eq('blocker_id',S.me.id).eq('blocked_id',id):SB.from('user_blocks').insert({blocker_id:S.me.id,blocked_id:id});
+      const {error}=await request;if(error)throw error;
+      const {data,error:loadError}=await SB.from('user_blocks').select('*').or(`blocker_id.eq.${S.me.id},blocked_id.eq.${S.me.id}`);
+      if(loadError)throw loadError;userBlocks=data||[];
+    }else{
+      if(blocked)S.userBlocks=S.userBlocks.filter(x=>!(x.blockerId===S.me.id&&x.blockedId===id));
+      else if(!S.userBlocks.some(x=>x.blockerId===S.me.id&&x.blockedId===id))S.userBlocks.push({blockerId:S.me.id,blockedId:id});
+      userBlocks=S.userBlocks;save();
+    }
+    render();toast(blocked?'Engel kaldırıldı.':'Kullanıcı engellendi.');
+  }catch(error){toast(sbMsg(error))}
+}
+
 /* ---------- Yöntem ve uyum ---------- */
 let simRes=null;
 function viewYontem(){
@@ -823,11 +1145,12 @@ function viewYontem(){
   ${simRes?`<div class="scroll" style="margin-top:12px"><table><tr><th>Ölçüt</th><th>Gerçek kaliteyle korelasyon (r)</th></tr><tr><td>Beğeni sayısı</td><td>${fmt(simRes.likes,2)}</td></tr><tr><td>Ham kazanç ortalaması</td><td>${fmt(simRes.raw,2)}</td></tr><tr><td>Çekilmiş kazanç (kullanılan yöntem)</td><td>${fmt(simRes.shrunk,2)}</td></tr></table></div><p class="muted">Sonuç sentetik veriyle üretilmiştir. Gerçek öğrenci verisi bu prototipte toplanmamıştır.</p>`:''}</div>
   <div class="panel" style="margin-top:14px"><h3>Hukuki ve etik tasarım</h3><ul class="clean">
   <li><strong>15 yaş sınırı:</strong> 15 yaş altı hesap açamaz (e-Devlet doğrulaması gerçek sistemde gerekir).</li>
-  <li><strong>15–17 yaş:</strong> kaydırmalı video akışı, otomatik oynatma, canlı yayın, öğrenciler arası özel mesaj, takip/öneri, reklam ve profilleme yok. Yalnızca moderatör ekibiyle destek görüşmesi bulunur; erişim moderatörlerce denetlenebilir.</li>
+  <li><strong>15–17 yaş:</strong> kaydırmalı video akışı, otomatik oynatma, canlı yayın, takip/öneri, reklam ve profilleme yok. Topluluk konuları anında yayımlanır ve bildirilebilir; birebir mesajlaşma yalnızca karşı taraf istek kabul ettikten sonra açılır. Engelleme ve bildirme seçenekleri vardır.</li>
   <li><strong>Yorumlar:</strong> yalnızca dersi tamamlayanlar yorum gönderir; yorumlar yayımdan önce moderatör onayından geçer ve raporlanabilir.</li>
+  <li><strong>Topluluk ve DM:</strong> konu/yanıtlar anında görünür; kullanıcılar konuyu/yanıtı bildirebilir. DM isteği kabul edilmeden ikinci mesaj gönderilemez. Bildirilen DM içeriği moderatör incelemesine açılır.</li>
   <li><strong>KVKK:</strong> aydınlatma metni ve açık rıza ayrı başlıklarda, ayrı onay kutularıyla alınır. Aydınlatma yalnızca "okudum ve anladım" ister. Rıza geri çekilebilir.</li>
   <li><strong>Veli onayı:</strong> 18 yaş altı üretici rütbesi için zorunlu; kayıt tarihli tutulur.</li>
-  <li><strong>Moderasyon:</strong> her içerik ve yorum yayından önce incelenir; destek görüşmeleri yalnızca öğrenci ve moderatörlerce görülebilir.</li></ul>
+  <li><strong>Moderasyon:</strong> eğitim içerikleri ve ders yorumları yayımdan önce incelenir. Topluluk paylaşımları anında yayımlanır ve sonradan raporlanabilir; moderatör bildirilen herkese açık paylaşımları kaldırabilir. Özel mesajlar yalnızca raporlandığında moderatörce incelenir.</li></ul>
   <p class="note">Aydınlatma ve rıza metinleri taslaktır. Bir eğitim platformunun 5651 kapsamındaki "sosyal ağ sağlayıcı" tanımına girip girmediği, hizmetin kurgusuna bağlıdır. Yayına almadan önce hukuki görüş alın.</p></div>
   <div class="panel" style="margin-top:14px"><h3>TÜBİTAK 2204 eşlemesi</h3><div class="scroll"><table>
   <tr><th>Gereklilik</th><th>Bu projede</th></tr>
@@ -852,7 +1175,9 @@ function render(){
   else{
     const r=route();
     if(r.startsWith('icerik-'))h=viewContent(r.slice(7));
-    else{flow=null;h={kesfet:viewKesfet,uret:viewUret,seviye:viewSeviye,rutbe:viewRutbe,destek:viewSupport,yontem:viewYontem}[r]?.()||viewKesfet()}
+    else if(r.startsWith('konu-')){flow=null;h=viewCommunity(decodeURIComponent(r.slice(5)))}
+    else if(r.startsWith('profil-')){flow=null;h=viewProfile(decodeURIComponent(r.slice(7)))}
+    else{flow=null;h={kesfet:viewKesfet,topluluk:viewCommunity,dm:viewDm,uret:viewUret,seviye:viewSeviye,rutbe:viewRutbe,destek:viewSupport,yontem:viewYontem}[r]?.()||viewKesfet()}
   }
   $('#main').innerHTML=h;
 }
@@ -860,6 +1185,57 @@ window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button,[data-open]');if(!t)return;
   if(t.dataset.open){location.hash='#icerik-'+t.dataset.open;return}
+  if(t.dataset.profile){location.hash='#profil-'+encodeURIComponent(t.dataset.profile);return}
+  if(t.dataset.dmStart){
+    dmTargetId=t.dataset.dmStart;
+    const threads=SB?dmThreads:S.dmThreads;
+    const existing=threads.find(x=>(x.participant_a===S.me.id&&x.participant_b===dmTargetId)||(x.participant_b===S.me.id&&x.participant_a===dmTargetId));
+    selectedDmThread=existing?existing.id:null;if(existing)dmTargetId=null;loadedDmFor=null;loadingDmFor=null;
+    location.hash='#dm';render();
+    if(existing)ensureDmMessages(existing.id);
+    return
+  }
+  if(t.dataset.dmThread){
+    selectedDmThread=t.dataset.dmThread;dmTargetId=null;loadedDmFor=null;loadingDmFor=null;
+    location.hash='#dm';await ensureDmMessages(selectedDmThread);render();return
+  }
+  if(t.dataset.dmResponse){respondDmRequest(t.dataset.id,t.dataset.dmResponse);return}
+  if(t.dataset.socialReport){reportSocial(t.dataset.socialReport,t.dataset.id);return}
+  if(t.dataset.socialDelete){deleteSocial(t.dataset.socialDelete,t.dataset.id);return}
+  if(t.dataset.socialReview){
+    if(SB){
+      const {data:authData,error:authError}=await SB.auth.getUser();
+      if(authError)return toast(sbMsg(authError));
+      if(!authData.user)return toast('Moderatör oturumu bulunamadı; yeniden giriş yap.');
+      const {error}=await SB.from('social_reports').update({status:'reviewed',reviewed_by:authData.user.id,reviewed_at:new Date().toISOString()}).eq('id',t.dataset.id);
+      if(error)return toast(sbMsg(error));
+      try{await refresh()}catch(error){return toast(sbMsg(error))}
+    }else{const r=S.socialReports.find(x=>x.id===t.dataset.id);if(r)r.status='reviewed';save()}
+    render();toast('Topluluk bildirimi incelendi.');return
+  }
+  if(t.dataset.dmReview){
+    if(SB){
+      const {data:authData,error:authError}=await SB.auth.getUser();
+      if(authError)return toast(sbMsg(authError));
+      if(!authData.user)return toast('Moderatör oturumu bulunamadı; yeniden giriş yap.');
+      const {error}=await SB.from('dm_reports').update({status:'reviewed',reviewed_by:authData.user.id,reviewed_at:new Date().toISOString()}).eq('id',t.dataset.id);
+      if(error)return toast(sbMsg(error));
+      try{await refresh()}catch(error){return toast(sbMsg(error))}
+    }else{const r=S.dmReports.find(x=>x.id===t.dataset.id);if(r)r.status='reviewed';save()}
+    render();toast('DM bildirimi incelendi.');return
+  }
+  if(t.dataset.socialHide){
+    const table=t.dataset.socialHide==='post'?'social_posts':'social_replies';
+    if(SB){
+      const {error}=await SB.from(table).update({status:'hidden'}).eq('id',t.dataset.id);
+      if(error)return toast(sbMsg(error));
+      try{await refresh()}catch(error){return toast(sbMsg(error))}
+    }else{
+      const list=t.dataset.socialHide==='post'?S.socialPosts:S.socialReplies,row=list.find(x=>x.id===t.dataset.id);
+      if(row)row.status='hidden';save()
+    }
+    render();toast('İçerik topluluk akışından kaldırıldı.');return
+  }
   if(t.dataset.comment){
     const body=$('#comment-body').value.trim(),c=S.contents.find(x=>x.id===t.dataset.comment);
     if(body.length<2||body.length>500)return toast('Yorum 2–500 karakter arasında olmalı.');
@@ -951,6 +1327,12 @@ document.addEventListener('click',async e=>{
   const a=t.dataset.act;if(!a)return;
   if(a==='addq'){syncDraft();draft.qs.push({q:'',o:['','',''],a:0},{q:'',o:['','',''],a:0});render()}
   else if(a==='submit')submitContent();
+  else if(a==='social-post')createSocialPost();
+  else if(a==='social-reply')replySocialPost(t.dataset.id);
+  else if(a==='dm-request')createDmRequest(dmTargetId);
+  else if(a==='dm-send')sendDmMessage();
+  else if(a==='block-user')toggleUserBlock(t.dataset.id,false);
+  else if(a==='unblock-user')toggleUserBlock(t.dataset.id,true);
   else if(a==='apply-moderator')submitModeratorApplication();
   else if(a==='apply')applyCreator();
   else if(a==='parent'){S.me.creator.log.push(`Veli onayı alındı (demo) · ${now()}`);S.me.creator.status='incelemede';save();toast('Veli onayı alındı, moderatör incelemesine geçti.');render()}
@@ -968,13 +1350,37 @@ document.addEventListener('click',async e=>{
     }catch(error){toast(sbMsg(error))}
     render();
   }
+  else if(a==='refresh-community'){
+    const keep=location.hash.startsWith('#konu-')?decodeURIComponent(location.hash.slice(6)):null;
+    try{
+      if(SB)await refresh();
+      else{socialPosts=S.socialPosts;socialReplies=S.socialReplies}
+      loadedRepliesFor=null;loadingRepliesFor=null;render();
+      if(keep)await ensureSocialReplies(keep);
+      toast('Hobi defteri yenilendi.');
+    }catch(error){toast(sbMsg(error))}
+  }
+  else if(a==='refresh-dm'){
+    const keep=selectedDmThread,target=dmTargetId;
+    try{
+      if(SB)await refresh();
+      else{dmThreads=S.dmThreads;userBlocks=S.userBlocks;dmMessages=S.dmMessages}
+      selectedDmThread=keep&& (SB?dmThreads:S.dmThreads).some(x=>x.id===keep)?keep:null;
+      dmTargetId=target;loadedDmFor=null;loadingDmFor=null;render();
+      if(selectedDmThread)await ensureDmMessages(selectedDmThread);
+      toast('Sohbetler yenilendi.');
+    }catch(error){toast(sbMsg(error))}
+  }
   else if(a==='login-student')loginStudent();
   else if(a==='login-mod')loginMod();
   else if(a==='logout'){if(SB){await SB.auth.signOut();S.session=null;S.me=null;S.students=[];S.contents=[]}else{S.session=null;bindMe()}flow=null;save();location.hash='';render()}
   else if(a==='sim'){simRes=simulate(7,400);render()}
   else if(a==='reset'){S=seed();bindMe();save();flow=null;simRes=null;location.hash='#kesfet';render()}
 });
-document.addEventListener('input',e=>{if(e.target.id==='q'){fQ=e.target.value;const p=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p)}});
+document.addEventListener('input',e=>{
+  if(e.target.id==='q'){fQ=e.target.value;const p=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p)}
+  else if(e.target.id==='dm-search'){dmSearch=e.target.value;const p=e.target.selectionStart;render();const q=$('#dm-search');q.focus();q.setSelectionRange(p,p)}
+});
 (async()=>{
   if(SB){
     $('#protoTxt').textContent='Canlı veritabanı modu: girdiğin bilgiler Supabase sunucusunda saklanır.';

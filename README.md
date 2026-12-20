@@ -9,7 +9,10 @@ Arayüz: `index.html`. Demo modunda sunucu gerekmez; tarayıcıda açılır ve v
 - İçerik üret: video (adım adım anlatım + YouTube bağlantısı), blog, test; yeni içeriklerde en az 10 soru
 - Görsel kaynaklar: özgün SVG ders çizimleri ve atıf bilgisiyle HTTPS görsel ekleme
 - Akran yorumları: dersi tamamlayanlar yazar; yorumlar onay kuyruğundan geçer ve bildirilebilir
-- Destek kutusu: öğrenci ile moderatör arasında özel, kayıtlı görüşme; öğrenci-öğrenci özel mesajı yok
+- Hobi defteri: anında yayımlanan konu başlıkları, yanıtlar, bildirme ve moderatör denetimi
+- Profiller: takma ad, topluluk paylaşımları, XP/seviye ve üretici öğrenme puanı; e-posta ve yaş gizli
+- DM: önce tek mesajlı istek, alıcı kabul edince sohbet; engelleme, bildirme ve moderatör inceleme kuyruğu
+- Destek kutusu: öğrenci ile moderatör arasında ayrı, özel ve kayıtlı görüşme
 - Öğrenme Etkisi Puanı: beğeniye değil, akranların öğrenme kazancına (Hake g) ve akran değerlendirmesine dayanır
 - Seviyeler: öğrenen (XP) ve üretici (içerik, deneme, puan eşikleri)
 - Üretici başvurusu: aydınlatma metni, ayrı açık rıza, 18 yaş altı için veli onayı, rızayı geri çekme
@@ -26,7 +29,8 @@ Arayüz: `index.html`. Demo modunda sunucu gerekmez; tarayıcıda açılır ve v
 - Örnek içerikler ve puanlar uydurmadır; simülasyon sentetik veridir.
 - EduBot giriş yapabilen bir Auth hesabı değil, takma adı rezerve edilmiş ve açıkça yapay zekâ olarak etiketlenen sistem yazarıdır. Akif, botun kurgusal anlatıcı karakteridir. Ders slaytları yapay zekâ tarafından hazırlanmıştır; fotosentez dersindeki İngilizce CrashCourse videosu yalnızca tamamlayıcı, harici YouTube kaynağıdır.
 - Örnek içerikler 5'er soruluk ön/son test kullanır; gerçek sınavlarda madde kalitesini ve ölçme geçerliğini ayrıca değerlendirin.
-- Aydınlatma ve rıza metinleri taslaktır; 5651 kapsamı için hukuki görüş alın.
+- Aydınlatma ve rıza metinleri taslaktır; topluluk ve DM özellikleriyle birlikte 5651/KVKK kapsamı için hukuki görüş alın.
+- Akran DM'leri istek-onay, engelleme ve bildirme içerir. Konular anında yayımlanır; üretimde yeterli moderasyon kapasitesi ve istek/sıklık sınırları belirlenmeden gerçek öğrencilerle açmayın.
 - 2204 için proje başvuruda tamamlanmış olmalı; öğrencilerle uygulama yapılacaksa MEB Araştırma Uygulama İzni ve veli onamı gerekir.
 
 ## Sonraki adımlar

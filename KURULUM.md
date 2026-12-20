@@ -11,7 +11,7 @@ Site iki modda çalışır. `index.html` içinde Supabase ayarları boşsa **dem
 1. **SQL Editor** > New query.
 2. `supabase/schema.sql` dosyasının tamamını yapıştırıp **Run** de.
 3. Hata çıkmazsa tablolar, güvenlik kuralları (RLS), görünümler ve fonksiyonlar kurulmuştur.
-4. Mevcut veritabanına özellikleri eklemek veya daha önce uygulanmış veli e-postası kayıt engelini kaldırmak için güncel `supabase/moderator-youtube-migration.sql` dosyasını çalıştır. Migration EduBot alanlarını, görsel atıflarını, yorum moderasyonunu ve moderatör destek kutusunu da kurar. Eski veli-onayı kayıtlarını silmez ve mevcut hesapların durumunu otomatik değiştirmez. Şema dosyasını var olan veritabanında tekrar çalıştırma.
+4. Mevcut veritabanına özellikleri eklemek veya daha önce uygulanmış veli e-postası kayıt engelini kaldırmak için güncel `supabase/moderator-youtube-migration.sql` dosyasını çalıştır. Migration EduBot alanlarını, görsel atıflarını, yorum moderasyonunu, moderatör destek kutusunu, Hobi defteri, profil istatistikleri ve istek onaylı DM tablolarını kurar. Eski veli-onayı kayıtlarını silmez ve mevcut hesapların durumunu otomatik değiştirmez. Şema dosyasını var olan veritabanında tekrar çalıştırma.
 5. `supabase/email-login-migration.sql` eski e-posta girişi migration'ıdır; mevcut kurulumda birleşik migration'ın yerine geçmez.
 
 ## 3. Giriş ayarları
@@ -54,12 +54,17 @@ const SUPABASE_URL='https://XXXX.supabase.co', SUPABASE_ANON_KEY='eyJ...';
 - **Video bağlantısı:** içerik üreticileri video içeriklerine isteğe bağlı YouTube bağlantısı ekleyebilir. Oynatıcı gizlilik geliştirilmiş YouTube alan adını kullanır.
 - **Görseller:** EduTwin çizimleri `assets/lessons/` içindedir. Üreticiler HTTPS görsel URL'si, alternatif açıklama ve kaynak/atıf girebilir; harici görselin sunucusuna istek gidebileceğini unutmayın.
 - **Yorumlar:** dersi tamamlayan öğrenci 2–500 karakterlik yorum gönderir. Moderatör yayınlar/reddeder; kullanıcılar yayınlanan yorumları bildirebilir.
-- **Uygulama içi mesajlar:** öğrenci başına aynı anda bir açık moderatör destek görüşmesi bulunur. Moderatör görüşmeyi kapatınca öğrenci yeni bir konu başlatabilir. Öğrenciler birbirine özel mesaj atamaz; görüşmeler canlı anlık bildirim değil, sayfa yenilenince güncellenir.
+- **Hobi defteri:** öğrenciler konu başlığı ve yanıt paylaşabilir; paylaşımlar anında görünür. Kullanıcılar kendi paylaşımlarını silebilir, uygunsuz içeriği bildirebilir; moderatörler bildirilen konuyu/yanıtı akıştan kaldırabilir.
+- **Profiller:** yalnızca onaylı öğrencilerin takma adı, XP/seviyesi, topluluk paylaşımı ve üretici öğrenme puanı görünür. E-posta ve yaş profilde gösterilmez.
+- **Akran DM:** ilk mesaj bir istek olarak gider; alıcı kabul edene kadar yeni mesaj gönderilemez. Engelleme ve DM bildirme vardır. Özel mesaj içeriğini moderatör yalnızca bildirim geldiğinde görür.
+- **Destek kutusu:** öğrenci başına aynı anda bir açık moderatör destek görüşmesi bulunur. Moderatör görüşmeyi kapatınca öğrenci yeni bir konu başlatabilir. Paylaşımlar ve sohbetler canlı anlık bildirim kullanmaz; ilgili sayfadaki yenileme düğmesiyle güncellenir.
 - **Rıza geri çekme:** üretici rütbesi kalkar, yayındaki içerikler incelemeye geri döner, üretici başvurusundaki veli bilgisi silinir.
 
 ## Bilinen sınırlar
 - Sorular ve doğru yanıtlar tarayıcıya gönderilir (testi tarayıcı değerlendirir). Ciddi bir sınav için puanlamayı sunucuya taşımak gerekir.
 - Yeni içerik oluşturma formu en az 10 soruyu ön/son test için 5'erli ayırır. Eski içerikler daha kısa soru havuzlarıyla çalışmaya devam eder.
+- Topluluk konuları anında yayımlanır; üretim ortamında kullanmadan önce bildirim kuyruğunun takibi ve içerik/hesap müdahale süreci belirlenmelidir. Henüz gönderi sıklığı sınırı ve canlı bildirim yoktur.
+- DM isteği kabul/ret edildikten sonra aynı iki hesap arasında yeni bir istek açılamaz; ret ve engelleme kullanıcı sınırı olarak uygulanır.
 - Video dosyası yükleme canlı modda yok (depolama için Supabase Storage eklenmeli).
 - CV dosyaları kişisel veri içerir; saklama ve silme süresi için proje politikasını belirleyin.
 - Ücretsiz planın limitlerini ve kullanılmayan projelerin duraklatılma kuralını Supabase sitesinden güncel olarak kontrol et.
