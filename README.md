@@ -1,0 +1,26 @@
+# Akran Atölyesi (prototip)
+
+Yeni Maarif Modeli'nin akran öğrenmesi yaklaşımını merkeze alan web tabanlı eğitim platformu prototipi.
+Tek dosya: `akran-atolyesi.html`. Sunucu gerekmez; tarayıcıda açılır, veriler `localStorage`'da tutulur.
+
+## Neler var
+- Keşfet: ders, hobi, sportif aktivite, kişisel gelişim içerikleri (video, blog, test)
+- Öğrenme akışı: ön test → içerik → son test → akran değerlendirmesi
+- İçerik üret: video (adım adım anlatım + isteğe bağlı dosya), blog, test; soru havuzu ön/son teste bölünür
+- Öğrenme Etkisi Puanı: beğeniye değil, akranların öğrenme kazancına (Hake g) ve akran değerlendirmesine dayanır
+- Seviyeler: öğrenen (XP) ve üretici (içerik, deneme, puan eşikleri)
+- Üretici başvurusu: aydınlatma metni, ayrı açık rıza, 18 yaş altı için veli onayı, rızayı geri çekme
+- Moderasyon kuyruğu, puan simülasyonu, 2204 eşleme tablosu
+
+## Giriş ve veritabanı
+Öğrenci ve moderatör girişi vardır. Ayar boşsa demo modda çalışır (moderatör: `moderator` / `2204demo`, güvenli değildir). Canlı veritabanı için `KURULUM.md` ve `supabase/schema.sql` dosyalarına bakın.
+
+## Bilinen sınırlar (2204 raporunda açıkça yazın)
+- Sunucu, gerçek kimlik/e-Devlet yaş doğrulaması ve gerçek veli onayı yok; simüle edilir.
+- Örnek içerikler ve puanlar uydurmadır; simülasyon sentetik veridir.
+- Ön/son test 3'er soruyla kaba ölçer; gerçek kullanımda soru havuzunu büyütün.
+- Aydınlatma ve rıza metinleri taslaktır; 5651 kapsamı için hukuki görüş alın.
+- 2204 için proje başvuruda tamamlanmış olmalı; öğrencilerle uygulama yapılacaksa MEB Araştırma Uygulama İzni ve veli onamı gerekir.
+
+## Sonraki adımlar
+Arka uç (kimlik doğrulama, veritabanı), birim testleri, SUS kullanılabilirlik anketi, pilot uygulama ve rapor.

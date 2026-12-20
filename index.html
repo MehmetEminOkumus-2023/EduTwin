@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Akran Atölyesi</title>
+<meta name="claude:search" content="Akran öğrenmesi temelli eğitim platformu prototipi. Öğrenciler ders, hobi, spor ve kişisel gelişim içeriklerini video, blog veya test olarak üretir; diğer öğrenciler ön test, içerik, son test akışıyla öğrenir. Üretici seviyesi, beğeniye değil akranların öğrenme kazancına göre hesaplanır. Veli onayı ve KVKK onay akışı içerir. MEBİ, BTK Akademi, Udemy benzeri.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Yerleşim: üstte sekme çubuğu, altında tek sütun içerik; kartlar ızgara. Renk: sakin deniz mavisi-yeşili, üretici rütbesi için kehribar. */
+:root{
+  --bg:#F3F6F8; --surface:#FFFFFF; --ink:#14262E; --muted:#51656E; --line:#D6E0E5;
+  --brand:#0B6E78; --brand-ink:#FFFFFF; --soft:#E1F0F1;
+  --amber:#8F5200; --amber-bg:#FFF0D2; --good:#1B6E43; --bad:#B3261E; --warnbg:#FFF6DD;
+  --font-d:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
+  --font-b:'Inter','Segoe UI',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1B20; --surface:#16272E; --ink:#E6EFF2; --muted:#9DB2BB; --line:#29404A;
+  --brand:#4FC3CF; --brand-ink:#062329; --soft:#1B3A40;
+  --amber:#F2B24C; --amber-bg:#3A2B10; --good:#5AD08F; --bad:#FF8A80; --warnbg:#33290F; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1B20; --surface:#16272E; --ink:#E6EFF2; --muted:#9DB2BB; --line:#29404A;
+  --brand:#4FC3CF; --brand-ink:#062329; --soft:#1B3A40;
+  --amber:#F2B24C; --amber-bg:#3A2B10; --good:#5AD08F; --bad:#FF8A80; --warnbg:#33290F; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--font-b);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 40px}
+.wrap{max-width:1040px;margin:0 auto}
+h1,h2,h3{font-family:var(--font-d);line-height:1.2;margin:0;text-wrap:balance}
+h2{font-size:1.5rem;margin-bottom:12px} h3{font-size:1.1rem;margin-bottom:8px}
+p{margin:0 0 10px} a{color:var(--brand)}
+.proto{background:var(--warnbg);color:var(--ink);border-bottom:1px solid var(--line);font-size:13px;padding:8px 0}
+header.top{padding:18px 0 10px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+.brand{font:700 1.45rem var(--font-d);letter-spacing:-.01em}
+.brand small{font:500 12px var(--font-b);color:var(--muted);display:block;letter-spacing:0}
+.me{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:22px;padding-bottom:0}
+nav.tabs a{padding:10px 14px;text-decoration:none;color:var(--muted);font-weight:500;white-space:nowrap;border-bottom:3px solid transparent}
+nav.tabs a[aria-current="page"]{color:var(--brand);border-color:var(--brand)}
+button,.btn{font:600 14px var(--font-b);border-radius:8px;border:1px solid var(--brand);background:var(--brand);color:var(--brand-ink);padding:9px 16px;cursor:pointer}
+button.ghost{background:transparent;color:var(--brand)} button:disabled{opacity:.45;cursor:not-allowed}
+button.danger{background:transparent;border-color:var(--bad);color:var(--bad)}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%}
+textarea{min-height:110px;resize:vertical} label{display:block;font-weight:500;margin:12px 0 4px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.grid>*,.cols>*{min-width:0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px;cursor:pointer;text-align:left}
+.card{color:var(--ink);font-weight:400;font-size:15px}
+.card:hover{border-color:var(--brand)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--soft);color:var(--brand);margin-right:4px}
+.tag.amber{background:var(--amber-bg);color:var(--amber)}
+.muted{color:var(--muted);font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.chip{background:var(--surface);color:var(--ink);border:1px solid var(--line);padding:6px 13px;font-weight:500}
+.chip[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.score{font:700 1.7rem var(--font-d);font-variant-numeric:tabular-nums}
+.bar{height:9px;background:var(--line);border-radius:9px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--brand)}
+.slide{background:var(--soft);border-radius:12px;padding:28px 22px;min-height:150px;font-size:1.15rem;display:flex;align-items:center}
+.q{border-top:1px solid var(--line);padding:12px 0}.q:first-child{border:0}
+.opt{display:flex;gap:8px;align-items:flex-start;margin:4px 0;font-weight:400}.opt input{width:auto;margin-top:5px}
+.note{background:var(--warnbg);border:1px solid var(--line);border-radius:10px;padding:10px 13px;font-size:13.5px}
+.lock{border:1px dashed var(--bad);border-radius:12px;padding:18px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:top}
+.scroll{overflow-x:auto}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;z-index:20;max-width:90vw}
+.qb{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
+.qb input,.qb select{margin:3px 0}
+ul.clean{padding-left:18px;margin:6px 0}
+</style>
+</head><body>
+
+<div class="proto"><div class="wrap" id="protoTxt">Prototip: gerçek kişisel veri girmeyin. İçerikler, puanlar ve kullanıcılar örnek amaçlı uydurmadır. Veriler yalnızca bu tarayıcıda tutulur.</div></div>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">Akran Atölyesi<small>Öğren, anlat, birlikte ilerle</small></div>
+    <div class="me" id="me"></div>
+  </header>
+  <nav class="tabs" id="tabs" aria-label="Bölümler"></nav>
+  <main id="main"></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+document.documentElement.lang='tr';
+//<PURE>
+const K_G=8, PRIOR_G=0.3, K_R=4, PRIOR_R=3, MIN_Q=6;
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
+function hake(pre,post){ if(pre>=1) return null; return clamp((post-pre)/(1-pre),-1,1); }
+function shrink(mean,n,prior,k){ return (n*mean+k*prior)/(n+k); }
+function oepFrom(n,meanG,m,meanR){
+  const sg=shrink(n?meanG:0,n,PRIOR_G,K_G), sr=shrink(m?meanR:0,m,PRIOR_R,K_R);
+  const score=100*(0.7*clamp(sg,0,1)+0.3*clamp((sr-1)/4,0,1));
+  return {n,m,meanG:n?meanG:null,score:Math.round(score*10)/10};
+}
+function oep(gs,ratings){ return oepFrom(gs.length,avg(gs),ratings.length,avg(ratings)); }
+const C_LEVELS=[
+  {name:'Yeni Anlatıcı',contents:1,attempts:0,score:0},
+  {name:'Anlatıcı',contents:3,attempts:15,score:40},
+  {name:'Usta Anlatıcı',contents:5,attempts:40,score:55},
+  {name:'Akran Mentor',contents:8,attempts:80,score:70}];
+function creatorLevel(nc,na,score){ let lv=-1; C_LEVELS.forEach((l,i)=>{ if(nc>=l.contents&&na>=l.attempts&&score>=l.score) lv=i; }); return lv; }
+const U_LEVELS=[{name:'Meraklı',xp:0},{name:'Çırak',xp:50},{name:'Kâşif',xp:150},{name:'Akran Rehber',xp:300}];
+function userLevel(xp){ let lv=0; U_LEVELS.forEach((l,i)=>{ if(xp>=l.xp) lv=i; }); return lv; }
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function pearson(x,y){const mx=avg(x),my=avg(y);let sxy=0,sx=0,sy=0;for(let i=0;i<x.length;i++){sxy+=(x[i]-mx)*(y[i]-my);sx+=(x[i]-mx)**2;sy+=(y[i]-my)**2}return sxy/Math.sqrt(sx*sy)}
+function simulate(seed,N){
+  const r=mulberry32(seed), gauss=()=>{let u=0;for(let i=0;i<6;i++)u+=r();return (u-3)/0.7071};
+  const q=[],raw=[],sh=[],likes=[];
+  for(let i=0;i<N;i++){
+    const t=0.1+0.6*r(), n=Math.max(1,Math.round(Math.exp(r()*Math.log(80)))), gs=[];
+    for(let j=0;j<n;j++) gs.push(clamp(t+0.35*gauss(),-1,1));
+    q.push(t); raw.push(avg(gs)); sh.push(shrink(avg(gs),n,PRIOR_G,K_G)); likes.push(n*(0.5+4*r()));
+  }
+  return {raw:pearson(q,raw),shrunk:pearson(q,sh),likes:pearson(q,likes)};
+}
+//</PURE>
+
+const CATS={ders:'Ders',hobi:'Hobi',spor:'Sportif aktivite',kisisel:'Kişisel gelişim'};
+const TYPES={video:'Video',blog:'Blog',test:'Test'};
+const KEY='akran-atolyesi-v2';
+// ---- Supabase ayarları: ikisi de doluysa canlı veritabanı modu, boşsa demo mod ----
+const SUPABASE_URL='https://mtpcuronustiicwdlyam.supabase.co', SUPABASE_ANON_KEY='sb_publishable_KyYtW-4fvNFx6MKrtrmw9g_PUiH1W-V';
+let SB=null;
+try{ if(SUPABASE_URL&&SUPABASE_ANON_KEY&&window.supabase) SB=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY); }catch(e){ SB=null; }
+const MOD_USER='moderator', MOD_PASS='2204demo'; // Yalnızca prototip: gerçek sistemde sunucu tarafı kimlik doğrulama gerekir.
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(x,d=0)=>x==null?'–':x.toLocaleString('tr-TR',{maximumFractionDigits:d,minimumFractionDigits:d});
+const now=()=>new Date().toLocaleString('tr-TR');
+
+/* ---------- örnek veri ---------- */
+let rot=0;
+function Q(q,right,w1,w2){const o=[w1,w2];o.splice(rot%3,0,right);const a=rot%3;rot++;return {q,o,a}}
+function attempts(seed,n,q){const r=mulberry32(seed),a=[];for(let i=0;i<n;i++){const pre=Math.round(clamp(0.1+0.6*r(),0,0.9)*3)/3;const g=clamp(q+0.6*(r()-.5),-0.2,1);a.push([pre,Math.round(clamp(pre+g*(1-pre),0,1)*3)/3])}return a}
+function ratings(seed,n,c){const r=mulberry32(seed),a=[];for(let i=0;i<n;i++)a.push(Math.round(clamp(c+(r()-.5)*2,1,5)*10)/10);return a}
+function seed(){
+  return {
+    session:null,
+    students:[
+      {nick:'Ayşe_K',age:16,grade:'10. sınıf',xp:0,done:{},reviewed:{},status:'bekliyor',reqAt:now(),log:['Aydınlatma metni okundu (sürüm 1) · örnek'],creator:{status:'yok',log:[]},sample:true},
+      {nick:'Deniz_A',age:17,grade:'11. sınıf',xp:40,done:{},reviewed:{},status:'onaylı',reqAt:now(),log:['Aydınlatma metni okundu (sürüm 1) · örnek'],
+       creator:{status:'incelemede',log:['Aydınlatma metni okundu (sürüm 1) · örnek','Açık rıza verildi (sürüm 1) · örnek','Veli onayı alındı (örnek)'],veli:{ad:'Örnek Veli',iletisim:'örnek@example.com'}},sample:true}
+    ],
+    contents:[
+      {id:'c1',type:'video',cat:'ders',title:'Denklem terazisi: x\'i bulmak',author:'ElifK',status:'onaylı',sample:true,
+       summary:'Birinci derece denklemleri terazi benzetmesiyle çözmeyi öğren.',
+       body:['Bir denklem, dengede duran bir terazidir. Eşitliğin iki yanı aynı ağırlıkta olmalıdır.','Terazinin bir kefesine ne eklersen diğerine de aynısını eklemelisin.','x + 5 = 12 denkleminde x\'i yalnız bırakmak için iki taraftan 5 çıkar: x = 7.','2x = 14 denkleminde iki tarafı 2\'ye böl: x = 7.','Çözümü kontrol et: bulduğun değeri denkleme yaz, eşitlik sağlanmalı.'],
+       questions:[Q('x + 9 = 15 ise x kaçtır?','6','5','24'),Q('3x = 18 ise x kaçtır?','6','15','54'),Q('Denklemin iki tarafına aynı işlem neden uygulanır?','Eşitlik bozulmasın diye','Sayılar küçülsün diye','Çözüm uzasın diye'),Q('x − 4 = 10 ise x kaçtır?','14','6','40'),Q('x = 7 için 5x kaçtır?','35','12','30'),Q('x / 2 = 8 ise x kaçtır?','16','4','10')],
+       attempts:attempts(11,26,0.62),ratings:ratings(5,8,4.3),likes:41},
+      {id:'c2',type:'video',cat:'spor',title:'5 dakikalık ısınma rutini',author:'Mert_2',status:'onaylı',sample:true,
+       summary:'Antrenmandan önce yapabileceğin kısa ve güvenli bir ısınma.',
+       body:['Isınma, kas sıcaklığını ve kalp atışını kademeli artırır; sakatlık riskini azaltır.','1. dakika: yerinde hafif tempo yürüyüş veya koşu.','2. dakika: kol, omuz ve bilek dairesel hareketleri.','3. dakika: kalça ve diz çevirme, hafif squat.','4–5. dakika: yürüyüşlü hamle gibi dinamik esneme.','Uzun süre tutulan statik esnemeyi ısınmada değil, antrenman sonrasında yap.'],
+       questions:[Q('Isınmanın amacı nedir?','Vücudu kademeli hazırlamak','Yorulmak','Su içmek'),Q('Dinamik esneme hangisidir?','Hareket halinde esneme','Uzun süre sabit tutma','Esnemeden dinlenme'),Q('Statik esneme ne zaman yapılır?','Antrenman sonrası','Isınmanın ilk dakikası','Hiç yapılmaz'),Q('Bu rutin kaç dakikadır?','5','1','30'),Q('Rutinin ilk aşaması nedir?','Hafif tempo yürüyüş','Ağır yük kaldırma','Sprint'),Q('Isınmayı atlamanın riski nedir?','Sakatlık riski artar','Boy uzar','Etkisi olmaz')],
+       attempts:attempts(12,14,0.45),ratings:ratings(6,5,3.9),likes:58},
+      {id:'c3',type:'blog',cat:'hobi',title:'Nota okumaya başlangıç',author:'Zeynep.B',status:'onaylı',sample:true,
+       summary:'Porte, sol anahtarı ve nota değerleri: ilk adımlar.',
+       body:'Müzikte notalar, beş çizgiden oluşan porte üzerine yazılır. Çizgiler ve aralar alttan yukarı sayılır.\n\nSol anahtarı porte başında yer alır ve sol (G) notasının ikinci çizgi üzerinde olduğunu gösterir.\n\nNotaların süresi şekliyle belirlenir: 4/4\'lük ölçüde birlik nota 4 vuruş, ikilik 2 vuruş, dörtlük 1 vuruş sürer.\n\nÖlçü çizgileri notaları ölçülere ayırır. Üst üste yazılan iki sayı (4/4 gibi) her ölçüde kaç vuruş olduğunu ve hangi notanın bir vuruş sayıldığını söyler.',
+       questions:[Q('Porte kaç çizgiden oluşur?','5','3','8'),Q('Sol anahtarı hangi çizgideki notayı gösterir?','İkinci','Birinci','Beşinci'),Q('4/4\'lük ölçüde birlik nota kaç vuruş sürer?','4','1','2'),Q('Dörtlük nota kaç vuruş sürer?','1','2','4'),Q('Çizgiler hangi yönde sayılır?','Alttan yukarı','Yukarıdan aşağı','Soldan sağa'),Q('4/4\'te alttaki 4 ne demektir?','Dörtlük nota bir vuruştur','Dört ölçü vardır','Dört enstrüman vardır')],
+       attempts:attempts(13,9,0.7),ratings:ratings(7,4,4.6),likes:17},
+      {id:'c4',type:'test',cat:'kisisel',title:'Pomodoro ile çalışma planı',author:'ElifK',status:'onaylı',sample:true,
+       summary:'Odaklı çalışma ve mola düzenini soru çözerek öğren.',
+       body:'Pomodoro tekniğinde 25 dakika odaklı çalışır, 5 dakika mola verirsin. Dört tur sonra 15–30 dakikalık uzun mola alınır.\n\nİşi bölmek için konu listesini küçük, bitirilebilir görevlere ayır; her pomodoroda yalnızca bir göreve odaklan.\n\nBildirimleri kapatmak ve telefonu uzağa koymak odağı korur. Molada ekrana bakmak yerine su içmek veya esnemek daha dinlendiricidir.',
+       questions:[Q('Bir pomodoro kaç dakikadır?','25','10','50'),Q('Kısa mola ne kadardır?','5 dakika','25 dakika','1 saat'),Q('Dört tur sonra ne yapılır?','Uzun mola verilir','Çalışma bırakılır','Tur sayısı artırılır'),Q('Her pomodoroda kaç göreve odaklanılır?','Bir','Üç','Hepsi'),Q('Odağı korumak için ne yapılır?','Bildirimler kapatılır','Birden çok sekme açılır','Sosyal medyaya bakılır'),Q('Molada ne önerilir?','Su içip esnemek','Yeni ödev başlamak','Telefonda oyun oynamak')],
+       attempts:attempts(14,31,0.33),ratings:ratings(8,10,3.6),likes:96},
+      {id:'c5',type:'blog',cat:'ders',title:'Hücrede organeller',author:'Kerem.T',status:'bekliyor',sample:true,
+       summary:'Mitokondri, ribozom ve kloroplastın görevleri.',
+       body:'Mitokondri hücrenin enerji santralidir. Ribozomlar protein sentezler. Çekirdek kalıtım maddesini taşır. Bitki hücrelerinde hücre duvarı ve kloroplast bulunur; kloroplast fotosentez yapar. Hücre zarı madde geçişini denetler.',
+       questions:[Q('Enerji üretimi nerede olur?','Mitokondri','Ribozom','Koful'),Q('Protein sentezi nerede olur?','Ribozom','Lizozom','Çekirdek'),Q('Kalıtım maddesi nerededir?','Çekirdek','Koful','Hücre duvarı'),Q('Yalnızca bitki hücresinde bulunan yapı hangisidir?','Hücre duvarı','Çekirdek','Ribozom'),Q('Hücre zarının görevi nedir?','Madde geçişini denetlemek','Enerji üretmek','Protein sentezlemek'),Q('Kloroplastın görevi nedir?','Fotosentez','Sindirim','Salgı')],
+       attempts:[],ratings:[],likes:0}
+    ]};
+}
+let S=load();bindMe();
+function load(){if(SB)return {session:null,students:[],contents:[]};let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!(s&&s.students&&s.contents))s=seed();return s}
+function bindMe(){S.me=(S.session&&S.session.role==='ogrenci')?(S.students.find(x=>x.nick===S.session.nick)||null):null}
+function save(){if(SB)return;try{const {me,...rest}=S;localStorage.setItem(KEY,JSON.stringify(rest))}catch(e){}}
+let toastT;function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,3200)}
+
+/* ---------- hesaplamalar ---------- */
+const approved=()=>S.contents.filter(c=>c.status==='onaylı');
+function statsOf(c){
+  if(c.stats)return c.stats;
+  const gs=c.attempts.map(([a,b])=>hake(a,b)).filter(g=>g!==null);
+  return {nAll:c.attempts.length,n:gs.length,meanG:avg(gs),m:c.ratings.length,meanR:avg(c.ratings)};
+}
+function creatorOf(nick){
+  const cs=approved().filter(c=>c.author===nick), st=cs.map(statsOf);
+  const n=st.reduce((t,x)=>t+x.n,0), m=st.reduce((t,x)=>t+x.m,0), att=st.reduce((t,x)=>t+x.nAll,0);
+  const meanG=n?st.reduce((t,x)=>t+x.n*x.meanG,0)/n:0, meanR=m?st.reduce((t,x)=>t+x.m*x.meanR,0)/m:0;
+  const o=oepFrom(n,meanG,m,meanR);
+  return {...o,nc:cs.length,att,lv:creatorLevel(cs.length,att,o.score),cs};
+}
+function contentScore(c){const x=statsOf(c);return oepFrom(x.n,x.meanG,x.m,x.meanR)}
+const authors=()=>[...new Set(approved().map(c=>c.author))];
+const isCreator=()=>S.me.creator.status==='aktif';
+const blocked=()=>S.me.age<15;
+
+/* ---------- üst alan, sekmeler ---------- */
+const ROUTES=[['kesfet','Keşfet'],['uret','İçerik üret'],['seviye','Seviyem'],['rutbe','Üretici başvurusu'],['yontem','Yöntem ve uyum']];
+const MOD_ROUTES=[['moderasyon','Moderasyon'],['yontem','Yöntem ve uyum']];
+function route(){const h=location.hash.replace('#','');return h||(S.session&&S.session.role==='moderator'?'moderasyon':'kesfet')}
+function studentActive(){return S.session&&S.session.role==='ogrenci'&&S.me&&S.me.status==='onaylı'}
+function renderTop(){
+  const sess=S.session;let tabs=[];
+  if(!sess){$('#me').innerHTML='';}
+  else if(sess.role==='moderator'){$('#me').innerHTML=`<strong>Moderatör</strong> <span class="tag amber">Yönetici</span><button class="ghost" data-act="logout">Çıkış</button>`;tabs=MOD_ROUTES}
+  else if(S.me){
+    const lv=U_LEVELS[userLevel(S.me.xp)].name, cl=creatorOf(S.me.nick);
+    $('#me').innerHTML=`<strong>${esc(S.me.nick)}</strong> <span class="muted">${S.me.age} yaş · ${esc(S.me.grade)}</span> <span class="tag">${lv}</span>${isCreator()?`<span class="tag amber">${cl.lv>=0?C_LEVELS[cl.lv].name:'Üretici'}</span>`:''}<button class="ghost" data-act="logout">Çıkış</button>`;
+    if(studentActive())tabs=ROUTES;
+  }
+  const r=route().split('-')[0];
+  $('#tabs').innerHTML=tabs.map(([k,t])=>`<a href="#${k}" ${r===k||(r==='icerik'&&k==='kesfet')?'aria-current="page"':''}>${t}</a>`).join('');
+}
+
+/* ---------- Giriş ekranı ---------- */
+function viewLogin(){
+  return `<h2>Hoş geldin</h2><p class="muted">Devam etmek için giriş türünü seç.</p>
+  <div class="cols">
+  <div class="panel"><h3>Öğrenci girişi</h3>
+   <p class="muted">Yeni öğrenciler kayıt isteği gönderir; moderatör onayından sonra içeriklere erişir. Mevcut hesabın varsa yalnızca takma adını yaz.</p>
+   ${SB?'<label for="lm">İşlem</label><select id="lm"><option value="giris">Giriş yap</option><option value="kayit">Yeni kayıt</option></select>':''}
+   <label for="ln">Takma ad (gerçek adını kullanma)</label><input id="ln" maxlength="20" autocomplete="off">
+   ${SB?'<label for="lp">Parola (en az 8 karakter)</label><input id="lp" type="password" autocomplete="off">':''}
+   <label for="la">Yaş</label><input id="la" type="number" min="5" max="30" inputmode="numeric">
+   <label for="lg">Sınıf</label><select id="lg"><option>9. sınıf</option><option>10. sınıf</option><option>11. sınıf</option><option>12. sınıf</option><option>Diğer</option></select>
+   <div class="note" style="margin-top:12px;max-height:110px;overflow:auto">${esc(AYDINLATMA)}</div>
+   <label class="opt"><input type="checkbox" id="lk"> <span>Aydınlatma metnini okudum ve anladım. (Yalnızca yeni kayıt için)</span></label>
+   <div id="lmsg" role="alert"></div>
+   <p><button data-act="login-student" style="margin-top:10px">Giriş yap / kayıt ol</button></p>
+   <p class="muted">Toplanan bilgiler: takma ad, yaş, sınıf. Gerçek ad, okul veya iletişim bilgisi istenmez.</p></div>
+  <div class="panel"><h3>Moderatör girişi</h3>
+   <p class="muted">Öğrenci kayıt isteklerini, üretici başvurularını ve içerikleri inceler.</p>
+   <label for="mu">${SB?'E-posta':'Kullanıcı adı'}</label><input id="mu" autocomplete="off">
+   <label for="mp">Parola</label><input id="mp" type="password" autocomplete="off">
+   ${SB?'':`<p class="note" style="margin-top:12px">Demo bilgileri: kullanıcı adı <strong>${MOD_USER}</strong>, parola <strong>${MOD_PASS}</strong>. Bu kontrol tarayıcıda yapılır ve güvenli değildir; gerçek sistemde sunucu tarafı kimlik doğrulama gerekir.</p>`}
+   <p><button data-act="login-mod">Moderatör olarak giriş yap</button></p></div></div>`;
+}
+function loginStudent(){
+  if(SB)return loginStudentSB();
+  const nick=$('#ln').value.trim(),age=parseInt($('#la').value),msg=$('#lmsg');
+  if(!/^[A-Za-z0-9_.]{3,20}$/.test(nick))return toast('Takma ad 3–20 karakter: İngilizce harf, rakam, _ veya .');
+  const ex=S.students.find(x=>x.nick.toLowerCase()===nick.toLowerCase());
+  if(ex){S.session={role:'ogrenci',nick:ex.nick};bindMe();save();location.hash='';render();return}
+  if(!age)return toast('Yaşını yaz.');
+  if(age<15){msg.innerHTML='<div class="lock" style="margin-top:10px"><strong>Bu hizmet 15 yaş altına açık değildir.</strong><br>5651 sayılı Kanun ek m.4 uyarınca kayıt oluşturulamaz ve veli izni bu kuralı kaldırmaz. Girdiğin bilgiler kaydedilmedi.</div>';return}
+  if(S.contents.some(c=>c.author.toLowerCase()===nick.toLowerCase()))return toast('Bu takma ad kullanımda.');
+  if(!$('#lk').checked)return toast('Aydınlatma metnini okuduğunu onayla.');
+  S.students.push({nick,age,grade:$('#lg').value,xp:0,done:{},reviewed:{},status:'bekliyor',reqAt:now(),log:[`Aydınlatma metni okundu (sürüm 1) · ${now()}`],creator:{status:'yok',log:[]}});
+  S.session={role:'ogrenci',nick};bindMe();save();location.hash='';render();
+}
+function loginMod(){
+  if(SB)return loginModSB();
+  if($('#mu').value.trim()===MOD_USER&&$('#mp').value===MOD_PASS){S.session={role:'moderator'};bindMe();save();location.hash='';render()}
+  else toast('Kullanıcı adı veya parola hatalı.');
+}
+/* ---------- Supabase katmanı ---------- */
+const KIND={aydinlatma:'Aydınlatma metni okundu',acik_riza:'Açık rıza verildi',veli_bildirimi:'Veli bildirimi',veli_onayi:'Veli onayı kaydedildi',moderator_karari:'Moderatör kararı',riza_geri_cekme:'Rıza geri çekildi'};
+const trDate=d=>new Date(d).toLocaleString('tr-TR');
+const nickEmail=n=>n.toLowerCase()+'@example.com';
+function sbMsg(e){const m=(e&&e.message)||String(e);
+  if(/aydinlatma/i.test(m))return 'Aydınlatma metni onayı gerekli.';
+  if(/Invalid login/i.test(m))return 'Takma ad/e-posta veya parola hatalı.';
+  if(/Database error|duplicate|unique/i.test(m))return 'Kayıt oluşturulamadı: takma ad kullanımda olabilir veya yaş kuralına uymuyor.';
+  if(/fetch|network/i.test(m))return 'Bağlantı kurulamadı.';
+  if(/row-level security/i.test(m))return 'Bu işlem için yetkin yok.';
+  return 'İşlem başarısız: '+m}
+function mapProfile(p,cons){
+  return {id:p.id,nick:p.nick,age:p.age,grade:p.grade,status:p.status,reqAt:trDate(p.req_at),xp:0,done:{},reviewed:{},
+    creator:{status:p.creator_status,veli:p.veli_ad?{ad:p.veli_ad,iletisim:p.veli_iletisim}:null,
+      log:cons.filter(r=>r.user_id===p.id).map(r=>`${KIND[r.kind]||r.kind} · ${trDate(r.created_at)}${r.note?' · '+r.note:''}`)}};
+}
+async function refresh(){
+  S.session=null;S.me=null;S.students=[];S.contents=[];
+  const {data:sd}=await SB.auth.getSession();const session=sd&&sd.session;
+  if(!session)return;
+  const uid=session.user.id;
+  const {data:prof}=await SB.from('profiles').select('*').eq('id',uid).maybeSingle();
+  if(!prof){await SB.auth.signOut();return}
+  const q=[SB.from('contents_feed').select('*').order('created_at'),SB.from('consents').select('*').order('created_at')];
+  if(prof.role==='moderator')q.push(SB.from('profiles').select('*').eq('role','ogrenci').order('req_at'));
+  else q.push(SB.from('attempts').select('content_id,pre,post').eq('user_id',uid),SB.from('reviews').select('content_id').eq('user_id',uid),SB.from('my_xp').select('xp').maybeSingle());
+  const res=await Promise.all(q);
+  const bad=res.find(r=>r.error);if(bad)throw bad.error;
+  const cons=res[1].data||[];
+  S.contents=(res[0].data||[]).map(r=>({id:r.id,type:r.type,cat:r.cat,title:r.title,summary:r.summary,body:r.body,questions:r.questions,status:r.status,author:r.author_nick,attempts:[],ratings:[],
+    stats:{nAll:+r.n_all,n:+r.n,meanG:+r.mean_g,m:+r.m,meanR:+r.mean_r}}));
+  if(prof.role==='moderator'){S.session={role:'moderator'};S.students=(res[2].data||[]).map(x=>mapProfile(x,cons))}
+  else{
+    const me=mapProfile(prof,cons);
+    (res[2].data||[]).forEach(a=>{me.done[a.content_id]={pre:a.pre,post:a.post}});
+    (res[3].data||[]).forEach(r=>{me.reviewed[r.content_id]=1});
+    me.xp=res[4].data?+res[4].data.xp:0;
+    S.me=me;S.students=[me];S.session={role:'ogrenci',nick:me.nick};
+  }
+}
+async function loginStudentSB(){
+  const nick=$('#ln').value.trim(),pw=$('#lp').value,mode=$('#lm').value,msg=$('#lmsg');
+  if(!/^[A-Za-z0-9_.]{3,20}$/.test(nick))return toast('Takma ad 3–20 karakter: İngilizce harf, rakam, _ veya .');
+  if(pw.length<8)return toast('Parola en az 8 karakter olmalı.');
+  try{
+    if(mode==='kayit'){
+      const age=parseInt($('#la').value);
+      if(!age)return toast('Yaşını yaz.');
+      if(age<15){msg.innerHTML='<div class="lock" style="margin-top:10px"><strong>Bu hizmet 15 yaş altına açık değildir.</strong><br>5651 sayılı Kanun ek m.4 uyarınca kayıt oluşturulamaz ve veli izni bu kuralı kaldırmaz. Girdiğin bilgiler kaydedilmedi.</div>';return}
+      if(!$('#lk').checked)return toast('Aydınlatma metnini okuduğunu onayla.');
+      const {data:free}=await SB.rpc('nick_available',{p_nick:nick});
+      if(free===false)return toast('Bu takma ad kullanımda.');
+      const {data,error}=await SB.auth.signUp({email:nickEmail(nick),password:pw,options:{data:{nick,age,grade:$('#lg').value,aydinlatma:'true'}}});
+      if(error)return toast(sbMsg(error));
+      if(!data.session)return toast('Kayıt alındı ama oturum açılamadı. Supabase panelinde e-posta doğrulamasını kapatın.');
+    }else{
+      const {error}=await SB.auth.signInWithPassword({email:nickEmail(nick),password:pw});
+      if(error)return toast(sbMsg(error));
+    }
+    await refresh();location.hash='';render();
+  }catch(e){toast(sbMsg(e))}
+}
+async function loginModSB(){
+  try{
+    const {error}=await SB.auth.signInWithPassword({email:$('#mu').value.trim(),password:$('#mp').value});
+    if(error)return toast(sbMsg(error));
+    await refresh();
+    if(!S.session||S.session.role!=='moderator'){await SB.auth.signOut();S.session=null;S.me=null;S.students=[];S.contents=[];return toast('Bu hesap moderatör değil.')}
+    location.hash='';render();
+  }catch(e){toast(sbMsg(e))}
+}
+function viewWait(){const me=S.me;
+  if(me.status==='reddedildi')return `<h2>Kayıt isteğin onaylanmadı</h2><div class="panel"><p>Moderatör kayıt isteğini onaylamadı. Farklı bir takma adla yeniden deneyebilirsin.</p></div>`;
+  return `<h2>Kayıt isteğin alındı</h2><div class="panel"><p>Moderatör onayından sonra içeriklere erişebileceksin.</p><p class="muted">Bildirilen bilgiler: ${esc(me.nick)}, ${me.age} yaş, ${esc(me.grade)}.${me.age<18?' 18 yaş altındasın: hesabın gizli ve takma adlı çalışır; üretici rütbesi için ayrıca veli onayı gerekir.':''}</p>${SB?'<button class="ghost" data-act="refresh">Durumu yenile</button>':'<p class="muted">Demo için çıkış yapıp moderatör olarak giriş yaparak isteği onaylayabilirsin.</p>'}</div>`}
+
+/* ---------- Keşfet ---------- */
+let fCat='hepsi',fType='hepsi',fQ='';
+function lockHtml(){return `<div class="lock"><h3>Bu hizmet 15 yaş altına açık değildir</h3><p>5651 sayılı Kanun ek m.4 uyarınca sosyal ağ niteliğindeki hizmetler 15 yaşını doldurmamış çocuklara sunulamaz ve veli izni bu kuralı kaldırmaz. Gerçek sistemde yaş, e-Devlet doğrulamasıyla belirlenir. Bu prototipte yaşı üst çubuktan değiştirerek akışları deneyebilirsin.</p></div>`}
+function viewKesfet(){
+  if(blocked()) return lockHtml();
+  const list=approved().concat(S.contents.filter(c=>c.status==='bekliyor'&&c.author===S.me.nick))
+   .filter(c=>(fCat==='hepsi'||c.cat===fCat)&&(fType==='hepsi'||c.type===fType)&&(!fQ||(c.title+c.summary).toLocaleLowerCase('tr').includes(fQ.toLocaleLowerCase('tr'))));
+  const chip=(grp,k,t,cur)=>`<button class="chip" data-f="${grp}" data-v="${k}" aria-pressed="${cur===k}">${t}</button>`;
+  return `<h2>Keşfet</h2>
+  <div class="chips">${chip('cat','hepsi','Tümü',fCat)}${Object.entries(CATS).map(([k,t])=>chip('cat',k,t,fCat)).join('')}</div>
+  <div class="chips">${chip('type','hepsi','Her biçim',fType)}${Object.entries(TYPES).map(([k,t])=>chip('type',k,t,fType)).join('')}</div>
+  <input id="q" placeholder="İçeriklerde ara" value="${esc(fQ)}" aria-label="Ara" style="max-width:360px;margin-bottom:16px">
+  <div class="grid">${list.map(c=>{const s=contentScore(c),a=creatorOf(c.author);return `<button class="card" data-open="${c.id}">
+    <div><span class="tag">${TYPES[c.type]}</span><span class="tag">${CATS[c.cat]}</span>${c.status==='bekliyor'?'<span class="tag amber">Onay bekliyor</span>':''}</div>
+    <h3>${esc(c.title)}</h3><span class="muted">${esc(c.summary)}</span>
+    <div class="muted"><strong>${esc(c.author)}</strong>${a.lv>=0?' · '+C_LEVELS[a.lv].name:''}</div>
+    <div class="muted">${statsOf(c).nAll?`Öğrenme etkisi: <strong>${fmt(s.score,0)}</strong> / 100 · ${statsOf(c).nAll} deneme`:'Henüz öğrenen yok'}</div></button>`}).join('')||'<p class="muted">Bu filtreyle içerik yok.</p>'}</div>`;
+}
+
+/* ---------- İçerik akışı: ön test, içerik, son test ---------- */
+let flow=null;
+const preIdx=c=>c.questions.map((_,i)=>i).filter(i=>i%2===0), postIdx=c=>c.questions.map((_,i)=>i).filter(i=>i%2===1);
+function qHtml(c,idxs,name){return idxs.map((i,n)=>{const q=c.questions[i];return `<div class="q"><strong>${n+1}. ${esc(q.q)}</strong>${q.o.map((o,k)=>`<label class="opt"><input type="radio" name="${name}${i}" value="${k}"> <span>${esc(o)}</span></label>`).join('')}</div>`}).join('')}
+function viewContent(id){
+  if(blocked()) return lockHtml();
+  const c=S.contents.find(x=>x.id===id); if(!c) return '<p>İçerik bulunamadı.</p>';
+  const own=c.author===S.me.nick, done=S.me.done[id];
+  if(!flow||flow.id!==id) flow={id,stage:done?'bitti':'giris',slide:0,pre:null,post:null,res:done||null};
+  const head=`<p><a href="#kesfet">← Keşfet</a></p><div><span class="tag">${TYPES[c.type]}</span><span class="tag">${CATS[c.cat]}</span></div><h2 style="margin-top:8px">${esc(c.title)}</h2><p class="muted">${esc(c.author)} tarafından hazırlandı${c.sample?' · örnek içerik':''}</p>`;
+  if(flow.stage==='giris') return head+`<div class="panel"><p>${esc(c.summary)}</p><p class="muted">Akış: ön test (${preIdx(c).length} soru), içerik, son test (${postIdx(c).length} soru). Ön ve son testteki sorular farklıdır, böylece aynı soruyu ezberlemezsin. Fark, üreticinin öğrenme etkisini oluşturur.</p>
+   ${own?'<p class="note">Bu senin içeriğin. Kendi içeriğindeki denemeler üretici puanına katılmaz.</p>':''}
+   ${c.status!=='onaylı'?'<p class="note">Bu içerik moderasyon onayı bekliyor, denemeler puana katılmaz.</p>':''}
+   <button data-go="pre">Ön teste başla</button></div>`;
+  if(flow.stage==='pre') return head+`<div class="panel"><h3>Ön test</h3>${qHtml(c,preIdx(c),'p')}<button data-go="content" id="sub">Ön testi bitir</button></div>`;
+  if(flow.stage==='content'){
+    let body;
+    if(c.type==='video'){const n=c.body.length;body=`${c.file?`<video controls src="${c.file}" style="width:100%;border-radius:10px;margin-bottom:10px"></video>`:''}<div class="slide" aria-live="polite">${esc(c.body[flow.slide])}</div>
+      <div class="bar" style="margin:10px 0"><i style="width:${(flow.slide+1)/n*100}%"></i></div>
+      <div class="row"><button class="ghost" data-slide="-1" ${flow.slide===0?'disabled':''}>Önceki</button><span class="muted">${flow.slide+1} / ${n}</span><button class="ghost" data-slide="1" ${flow.slide===n-1?'disabled':''}>Sonraki</button>${flow.slide===n-1?'<button data-go="post">Son teste geç</button>':''}</div>
+      ${c.sample?'<p class="muted" style="margin-top:10px">Örnek videolar yazılı altyazı akışı olarak sunulur. Üretici kendi videosunu da ekleyebilir.</p>':''}`}
+    else body=`${String(c.body).split('\n\n').map(p=>`<p>${esc(p)}</p>`).join('')}<button data-go="post">Son teste geç</button>`;
+    return head+`<div class="panel"><h3>${c.type==='test'?'Çözüm anlatımı':'İçerik'}</h3>${body}</div>`;
+  }
+  if(flow.stage==='post') return head+`<div class="panel"><h3>Son test</h3>${qHtml(c,postIdx(c),'s')}<button data-go="finish" id="sub">Sonucu gör</button></div>`;
+  const r=flow.res; const g=hake(r.pre,r.post);
+  return head+`<div class="panel"><h3>Sonucun</h3><div class="cols"><div><div class="muted">Ön test</div><div class="score">%${fmt(r.pre*100)}</div></div><div><div class="muted">Son test</div><div class="score">%${fmt(r.post*100)}</div></div><div><div class="muted">Öğrenme kazancı</div><div class="score">${g===null?'–':fmt(g,2)}</div></div></div>
+  <p class="muted" style="margin-top:10px">${g===null?'Ön testte tam puan aldığın için kazanç hesaplanmaz.':'Kazanç = (son − ön) / (1 − ön). Eksi değer, son testin ön testten kötü geçtiği anlamına gelir.'}</p>
+  ${r.xpGain?`<p><strong>+${r.xpGain} XP</strong> kazandın.</p>`:''}
+  ${!S.me.done[id]?'':(S.me.reviewed&&S.me.reviewed[id]?'<p class="muted">Bu içeriği değerlendirdin.</p>':reviewForm())}
+  <p class="muted">Yalnızca ilk deneme sayılır.</p></div>`;
+}
+function reviewForm(){const sel=n=>`<label for="${n}">${{rd:'Doğruluk',ra:'Anlaşılırlık',rk:'Kaynak ve özgünlük'}[n]}</label><select id="${n}">${[5,4,3,2,1].map(v=>`<option>${v}</option>`).join('')}</select>`;
+  return `<h3 style="margin-top:14px">Akran değerlendirmesi</h3><p class="muted">1 (zayıf) ile 5 (çok iyi) arası puanla. Bu puan üreticinin skorunun %30'unu oluşturur.</p>${sel('rd')}${sel('ra')}${sel('rk')}<p><button data-go="review" style="margin-top:12px">Değerlendirmeyi gönder</button></p>`}
+function readAnswers(c,idxs,name){const ans=[];for(const i of idxs){const el=document.querySelector(`input[name="${name}${i}"]:checked`);if(!el)return null;ans.push(+el.value===c.questions[i].a)}return ans}
+async function flowAction(act){
+  const c=S.contents.find(x=>x.id===flow.id);
+  if(act==='pre'){flow.stage='pre'}
+  else if(act==='content'){const a=readAnswers(c,preIdx(c),'p');if(!a)return toast('Tüm soruları yanıtla.');flow.pre=a.filter(Boolean).length/a.length;flow.stage='content'}
+  else if(act==='post'){flow.stage='post'}
+  else if(act==='finish'){
+    const a=readAnswers(c,postIdx(c),'s');if(!a)return toast('Tüm soruları yanıtla.');const post=a.filter(Boolean).length/a.length;
+    const counted=counted2(c);
+    let xp=10;const g=hake(flow.pre,post);if(g!==null&&g>0)xp+=5;
+    if(!S.me.done[c.id]){
+      if(SB){
+        if(counted){const {error}=await SB.from('attempts').insert({content_id:c.id,pre:flow.pre,post});if(error)return toast(sbMsg(error));await refresh()}
+        else{S.me.done[c.id]={pre:flow.pre,post};xp=0}
+      }else{S.me.done[c.id]={pre:flow.pre,post};S.me.xp+=xp;if(counted)c.attempts.push([flow.pre,post]);save()}
+    }
+    flow.res={...S.me.done[c.id],xpGain:xp};flow.stage='bitti'}
+  else if(act==='review'){
+    const v=['rd','ra','rk'].map(i=>+$('#'+i).value);
+    if(SB){
+      if(counted2(c)){const {error}=await SB.from('reviews').insert({content_id:c.id,dogruluk:v[0],anlasilirlik:v[1],kaynak:v[2]});if(error)return toast(sbMsg(error));await refresh();toast('Teşekkürler, +3 XP')}
+      else{S.me.reviewed[c.id]=1;toast('Teşekkürler.')}
+    }else{if(counted2(c))c.ratings.push(Math.round(avg(v)*10)/10);S.me.reviewed=S.me.reviewed||{};S.me.reviewed[c.id]=1;S.me.xp+=3;save();toast('Teşekkürler, +3 XP')}
+  }
+  render();
+}
+const counted2=c=>c.author!==S.me.nick&&c.status==='onaylı';
+
+/* ---------- İçerik üret ---------- */
+let cType='video',draft={title:'',cat:'ders',summary:'',body:'',qs:Array.from({length:MIN_Q},()=>({q:'',o:['','',''],a:0}))},pendingFile=null;
+function viewUret(){
+  if(blocked()) return lockHtml();
+  if(!isCreator()) return `<h2>İçerik üret</h2><div class="panel"><p>İçerik üretmek için içerik üretici rütbesi gerekir. Başvuruda aydınlatma metni, açık rıza ve (18 yaş altı için) veli onayı alınır.</p><a class="btn" href="#rutbe" style="text-decoration:none;display:inline-block">Başvuruya git</a></div>`;
+  const d=draft;
+  return `<h2>İçerik üret</h2><div class="chips">${Object.entries(TYPES).map(([k,t])=>`<button class="chip" data-ctype="${k}" aria-pressed="${cType===k}">${t}</button>`).join('')}</div>
+  <div class="panel"><label for="t">Başlık</label><input id="t" maxlength="90" value="${esc(d.title)}">
+  <label for="cat">Kategori</label><select id="cat">${Object.entries(CATS).map(([k,t])=>`<option value="${k}" ${d.cat===k?'selected':''}>${t}</option>`).join('')}</select>
+  <label for="sm">Kısa özet</label><input id="sm" maxlength="140" value="${esc(d.summary)}">
+  <label for="bd">${cType==='video'?'Anlatım adımları (her satır bir adım)':cType==='blog'?'Yazı (paragrafları boş satırla ayır)':'Çözüm anlatımı'}</label><textarea id="bd">${esc(d.body)}</textarea>
+  ${cType==='video'&&!SB?`<label for="vf">İsteğe bağlı video dosyası (yalnızca bu oturumda oynatılır)</label><input id="vf" type="file" accept="video/*">`:''}
+  <h3 style="margin-top:18px">Soru havuzu (en az ${MIN_Q}, çift sayıda)</h3>
+  <p class="muted">Sorular dönüşümlü bölünür: 1, 3, 5. sorular ön test; 2, 4, 6. sorular son test olur. Öğrenme kazancı bu iki testin farkıyla ölçüldüğü için sorular aynı konuyu aynı zorlukta yoklamalı. Daha çok soru, daha güvenilir ölçüm demektir.</p>
+  <div id="qs">${d.qs.map((q,i)=>`<div class="qb"><strong>Soru ${i+1}</strong> <span class="muted">(${i%2===0?'ön test':'son test'})</span>
+    <input data-q="${i}" data-k="q" placeholder="Soru metni" value="${esc(q.q)}" aria-label="Soru ${i+1}">
+    ${q.o.map((o,k)=>`<input data-q="${i}" data-k="o${k}" placeholder="${k===0?'Seçenek A':k===1?'Seçenek B':'Seçenek C'}" value="${esc(o)}" aria-label="Soru ${i+1} seçenek ${k+1}">`).join('')}
+    <select data-q="${i}" data-k="a" aria-label="Soru ${i+1} doğru seçenek">${['A','B','C'].map((l,k)=>`<option value="${k}" ${q.a===k?'selected':''}>Doğru: ${l}</option>`).join('')}</select></div>`).join('')}</div>
+  <div class="row"><button class="ghost" data-act="addq">İki soru daha ekle</button></div>
+  <label class="opt"><input type="checkbox" id="d1"> <span>İçerik bana aittir; kaynak gösterilmesi gereken yerlerde kaynağı belirttim ve telif ihlali yok.</span></label>
+  <label class="opt"><input type="checkbox" id="d2"> <span>İçerikte başkasının kişisel verisi, fotoğrafı veya sesi yok (ya da izni var).</span></label>
+  <p><button data-act="submit" style="margin-top:12px">Moderasyona gönder</button></p></div>`;
+}
+function syncDraft(){if(!$('#t'))return;draft.title=$('#t').value;draft.cat=$('#cat').value;draft.summary=$('#sm').value;draft.body=$('#bd').value;
+  document.querySelectorAll('[data-q]').forEach(el=>{const q=draft.qs[+el.dataset.q],k=el.dataset.k;if(k==='q')q.q=el.value;else if(k==='a')q.a=+el.value;else q.o[+k[1]]=el.value})}
+async function submitContent(){
+  syncDraft();const d=draft;
+  if(d.title.trim().length<4||d.summary.trim().length<4||!d.body.trim())return toast('Başlık, özet ve içerik alanlarını doldur.');
+  if(d.qs.some(q=>!q.q.trim()||q.o.some(o=>!o.trim())))return toast('Tüm soruları ve seçenekleri doldur.');
+  if(!$('#d1').checked||!$('#d2').checked)return toast('Beyanları onayla.');
+  const c={id:'u'+Date.now(),type:cType,cat:d.cat,title:d.title.trim(),summary:d.summary.trim(),author:S.me.nick,status:'bekliyor',
+    body:cType==='video'?d.body.split('\n').map(s=>s.trim()).filter(Boolean):d.body.trim(),questions:d.qs.map(q=>({q:q.q.trim(),o:q.o.map(o=>o.trim()),a:q.a})),attempts:[],ratings:[],likes:0};
+  if(cType==='video'&&!c.body.length)return toast('En az bir anlatım adımı yaz.');
+  if(SB){const {error}=await SB.from('contents').insert({author_id:S.me.id,type:c.type,cat:c.cat,title:c.title,summary:c.summary,body:c.body,questions:c.questions});if(error)return toast(sbMsg(error));await refresh()}
+  else{const f=$('#vf')&&$('#vf').files[0];if(f){c.file=URL.createObjectURL(f)}S.contents.push(c);save()}
+  draft={title:'',cat:'ders',summary:'',body:'',qs:Array.from({length:MIN_Q},()=>({q:'',o:['','',''],a:0}))};
+  toast('Gönderildi. Moderasyon onayından sonra yayınlanır.');location.hash='#kesfet';
+}
+
+/* ---------- Seviyem ---------- */
+function viewSeviye(){
+  if(blocked()) return lockHtml();
+  const ul=userLevel(S.me.xp),nx=U_LEVELS[ul+1],cr=creatorOf(S.me.nick);
+  let h=`<h2>Seviyem</h2><div class="cols"><div class="panel"><h3>Öğrenen seviyesi</h3><div class="score">${U_LEVELS[ul].name}</div><p class="muted">${S.me.xp} XP${nx?` · sonraki seviye için ${nx.xp-S.me.xp} XP kaldı`:' · en üst seviye'}</p>
+  <div class="bar"><i style="width:${nx?(S.me.xp-U_LEVELS[ul].xp)/(nx.xp-U_LEVELS[ul].xp)*100:100}%"></i></div>
+  <ul class="clean muted"><li>İçeriği tamamla: +10 XP</li><li>Son testte ilerleme göster: +5 XP</li><li>Akran değerlendirmesi yaz: +3 XP</li></ul></div>`;
+  h+=`<div class="panel"><h3>Üretici seviyesi</h3>`;
+  if(!isCreator()) h+=`<p>Üretici rütbesi için başvuru gerekir.</p><a href="#rutbe">Başvuru sayfası</a>`;
+  else{
+    h+=`<div class="score">${cr.lv>=0?C_LEVELS[cr.lv].name:'Henüz seviye yok'}</div>
+    <p class="muted">Öğrenme Etkisi Puanı: <strong>${fmt(cr.score,1)}</strong> / 100 · ${cr.nc} onaylı içerik · ${cr.att} öğrenme denemesi · ${cr.m} değerlendirme</p>`;
+    const nx2=C_LEVELS[cr.lv+1];
+    if(nx2)h+=`<p class="muted">Sonraki seviye (${nx2.name}) için:</p><ul class="clean muted"><li>${nx2.contents} onaylı içerik (şu an ${cr.nc})</li><li>${nx2.attempts} öğrenme denemesi (şu an ${cr.att})</li><li>${nx2.score} puan (şu an ${fmt(cr.score,1)})</li></ul>`;
+  }
+  h+=`</div></div>`;
+  if(isCreator()){const mine=S.contents.filter(c=>c.author===S.me.nick);
+    h+=`<div class="panel" style="margin-top:14px"><h3>İçeriklerim</h3>${mine.length?`<div class="scroll"><table><tr><th>İçerik</th><th>Durum</th><th>Deneme</th><th>Ort. kazanç</th></tr>${mine.map(c=>{const s=contentScore(c);return `<tr><td>${esc(c.title)}</td><td>${c.status}</td><td>${statsOf(c).nAll}</td><td>${fmt(s.meanG,2)}</td></tr>`}).join('')}</table></div>`:'<p class="muted">Henüz içeriğin yok.</p>'}</div>`;}
+  h+=`<div class="panel" style="margin-top:14px"><h3>Üreticiler</h3><div class="scroll"><table><tr><th>Takma ad</th><th>Seviye</th><th>İçerik</th><th>Deneme</th><th>Öğrenme Etkisi</th></tr>${authors().map(a=>{const x=creatorOf(a);return `<tr><td>${esc(a)}</td><td>${x.lv>=0?C_LEVELS[x.lv].name:'–'}</td><td>${x.nc}</td><td>${x.att}</td><td>${fmt(x.score,1)}</td></tr>`}).join('')}</table></div><p class="muted">Sıralama yapılmaz. Yarış yerine yeterlilik göstermek için yalnızca seviye ve puan gösterilir.</p></div>`;
+  return h;
+}
+
+/* ---------- Üretici başvurusu ---------- */
+const AYDINLATMA='Veri sorumlusu: [Okul/proje ekibi adı]. İşlenen veriler: takma ad, yaş aralığı, ürettiğiniz içerikler, test sonuçları, etkileşim kayıtları. Amaç: eğitim hizmetinin sunulması ve seviyelerin hesaplanması. Hukuki sebep: hizmetin sunulması için veri işlemenin zorunlu olması ve meşru menfaat. Aktarım: üçüncü kişilere aktarılmaz. Saklama süresi: hesap silinene kadar. Haklarınız: KVKK m.11 kapsamında başvuru hakkı. (Taslak metin; yayına almadan önce hukukçu incelemesi gerekir.)';
+const RIZA='Takma adımın, ürettiğim içeriklerin ve üretici seviyemin diğer kullanıcılara herkese açık gösterilmesine açık rıza veriyorum. Rızamı istediğim zaman geri çekebileceğimi, geri çekildiğinde üretici rütbemin ve yayındaki içeriklerimin kaldırılacağını biliyorum.';
+function viewRutbe(){
+  if(blocked()) return lockHtml();
+  const c=S.me.creator,a=S.me.age,minor=a<18;
+  if(c.status==='aktif') return `<h2>Üretici başvurusu</h2><div class="panel"><p><span class="tag amber">Aktif</span> Üretici rütben aktif.</p><h3>Onay kayıtları</h3><ul class="clean muted">${c.log.map(l=>`<li>${esc(l)}</li>`).join('')}</ul><button class="danger" data-act="revoke">Açık rızamı geri çek ve rütbemi bırak</button></div>`;
+  if(c.status==='incelemede') return `<h2>Üretici başvurusu</h2><div class="panel"><p><span class="tag amber">Moderatör incelemesinde</span></p><p>Başvurun moderatör tarafından inceleniyor.</p><ul class="clean muted">${c.log.map(l=>`<li>${esc(l)}</li>`).join('')}</ul><button class="danger" data-act="revoke">Başvuruyu iptal et</button></div>`;
+  if(c.status==='veli') return `<h2>Üretici başvurusu</h2><div class="panel"><p><span class="tag amber">Veli onayı bekleniyor</span></p><p>${SB?'Veli onayı, velinin imzaladığı form teslim edildikten sonra moderatör tarafından kaydedilir.':'Velin için bir onay bağlantısı oluşturuldu. Gerçek sistemde veli, kimliğini doğrulayarak onay verir ve imzalı kayıt tutulur.'}</p><ul class="clean muted">${c.log.map(l=>`<li>${esc(l)}</li>`).join('')}</ul><div class="row">${SB?'':'<button data-act="parent">Demo: veli onayını simüle et</button>'}<button class="danger" data-act="revoke">Başvuruyu iptal et</button></div></div>`;
+  return `<h2>Üretici başvurusu</h2>${c.status==='reddedildi'?'<p class="note">Önceki başvurun onaylanmadı. Yeniden başvurabilirsin.</p>':''}<p class="muted">İçerik üretmek isteğe bağlıdır. Başvurmadan da öğrenen olarak tüm içeriklere erişebilirsin.</p>
+  <div class="panel"><h3>1. Aydınlatma metni</h3><div class="note" style="max-height:150px;overflow:auto">${esc(AYDINLATMA)}</div>
+  <label class="opt"><input type="checkbox" id="k1"> <span>Aydınlatma metnini okudum ve anladım.</span></label></div>
+  <div class="panel" style="margin-top:12px"><h3>2. Açık rıza (ayrı metin)</h3><div class="note">${esc(RIZA)}</div>
+  <label class="opt"><input type="checkbox" id="k2"> <span>Yukarıdaki açık rızayı veriyorum.</span></label></div>
+  ${minor?`<div class="panel" style="margin-top:12px"><h3>3. Veli onayı</h3><p class="muted">18 yaşından küçük olduğun için velinin yazılı onayı gerekir.</p>
+  <label for="vn">Veli adı soyadı</label><input id="vn" maxlength="60"><label for="vc">Veli iletişim (e-posta veya telefon)</label><input id="vc" maxlength="60" placeholder="${SB?'E-posta veya telefon':'Gerçek bilgi girmeyin, prototip'}">
+  <label class="opt"><input type="checkbox" id="k3"> <span>Velim, çocuğumun üretici rütbesi başvurusundan haberdar edilecektir.</span></label></div>`:''}
+  <p><button data-act="apply" style="margin-top:14px">Başvuruyu gönder</button></p>`;
+}
+async function applyCreator(){
+  if(!$('#k1').checked)return toast('Aydınlatma metnini okuduğunu onayla.');
+  if(!$('#k2').checked)return toast('Açık rıza kutusunu ayrıca işaretle.');
+  if(SB){let n=null,v=null;if(S.me.age<18){n=$('#vn').value.trim();v=$('#vc').value.trim();if(!n||!v||!$('#k3').checked)return toast('Veli bilgilerini ve beyanı doldur.')}
+    const {error}=await SB.rpc('apply_creator',{p_veli_ad:n,p_veli_iletisim:v});if(error)return toast(sbMsg(error));await refresh();toast('Başvuru gönderildi.');return render()}
+  const log=[`Aydınlatma metni okundu (sürüm 1) · ${now()}`,`Açık rıza verildi (sürüm 1) · ${now()}`];
+  if(S.me.age<18){const n=$('#vn').value.trim(),v=$('#vc').value.trim();if(!n||!v||!$('#k3').checked)return toast('Veli bilgilerini ve beyanı doldur.');
+    log.push(`Veli onayı istendi: ${n} · ${now()}`);S.me.creator={status:'veli',log,veli:{ad:n,iletisim:v}}}
+  else{log.push('18 yaş ve üzeri: veli onayı gerekmez');S.me.creator={status:'incelemede',log}}
+  save();toast('Başvuru moderatör incelemesine gönderildi.');render();
+}
+
+/* ---------- Moderasyon ---------- */
+const CST={yok:'Başvuru yok',veli:'Veli onayı bekleniyor',incelemede:'İncelemede',aktif:'Aktif',reddedildi:'Reddedildi'};
+function viewMod(){
+  const acc=S.students.filter(x=>x.status==='bekliyor'), cre=S.students.filter(x=>x.status==='onaylı'&&['veli','incelemede'].includes(x.creator.status)), p=S.contents.filter(c=>c.status==='bekliyor');
+  const logs=x=>`<details><summary class="muted">Onay kayıtları</summary><ul class="clean muted">${(x.creator.log||[]).map(l=>`<li>${esc(l)}</li>`).join('')}</ul></details>`;
+  return `<h2>Moderasyon</h2><p class="muted">Bekleyen: ${acc.length} hesap isteği · ${cre.length} üretici başvurusu · ${p.length} içerik</p>
+  <div class="panel"><h3>Hesap (giriş) istekleri</h3>${acc.length?`<div class="scroll"><table><tr><th>Takma ad</th><th>Yaş</th><th>Sınıf</th><th>İstek zamanı</th><th></th></tr>${acc.map(x=>`<tr><td>${esc(x.nick)}${x.sample?' <span class="muted">(örnek)</span>':''}</td><td>${x.age}${x.age<18?' <span class="tag amber">18 altı</span>':''}</td><td>${esc(x.grade)}</td><td>${esc(x.reqAt)}</td><td><div class="row"><button data-modacc="ok" data-nick="${esc(x.nick)}">Onayla</button><button class="danger" data-modacc="no" data-nick="${esc(x.nick)}">Reddet</button></div></td></tr>`).join('')}</table></div>`:'<p class="muted">Bekleyen hesap isteği yok.</p>'}</div>
+  <div class="panel" style="margin-top:14px"><h3>Üretici rütbesi başvuruları</h3>${cre.length?cre.map(x=>`<div class="qb"><strong>${esc(x.nick)}</strong> · ${x.age} yaş · ${esc(x.grade)} <span class="tag amber">${CST[x.creator.status]}</span>
+   ${x.creator.veli?`<p class="muted" style="margin:6px 0">Veli: ${esc(x.creator.veli.ad)} · ${esc(x.creator.veli.iletisim)}</p>`:'<p class="muted" style="margin:6px 0">18 yaş ve üzeri, veli onayı gerekmez.</p>'}${logs(x)}
+   ${x.creator.status==='incelemede'?`<div class="row" style="margin-top:8px"><button data-modcr="ok" data-nick="${esc(x.nick)}">Rütbeyi onayla</button><button class="danger" data-modcr="no" data-nick="${esc(x.nick)}">Reddet</button></div>`:`<div class="row" style="margin-top:8px"><button data-modcr="veli" data-nick="${esc(x.nick)}">Veli onayı alındı (imzalı form)</button><button class="danger" data-modcr="no" data-nick="${esc(x.nick)}">Reddet</button></div>`}</div>`).join(''):'<p class="muted">Bekleyen başvuru yok.</p>'}</div>
+  <div class="panel" style="margin-top:14px"><h3>İçerik onayları</h3><p class="muted">Ölçüt: yaşa uygunluk, doğruluk, telif, kişisel veri, soruların kalitesi.</p>${p.length?p.map(c=>`<div class="qb"><div><span class="tag">${TYPES[c.type]}</span><span class="tag">${CATS[c.cat]}</span></div><h3 style="margin-top:6px">${esc(c.title)}</h3><p class="muted">${esc(c.author)} · ${c.questions.length} soru</p>
+  <p>${esc(Array.isArray(c.body)?c.body.join(' / '):c.body).slice(0,400)}</p>
+  <details><summary class="muted">Soruları ve doğru yanıtları gör</summary><ol class="clean muted">${c.questions.map(q=>`<li>${esc(q.q)} <em>(Doğru: ${esc(q.o[q.a])})</em></li>`).join('')}</ol></details>
+  <div class="row" style="margin-top:8px"><button data-mod="ok" data-id="${c.id}">Onayla</button><button class="danger" data-mod="no" data-id="${c.id}">Reddet</button></div></div>`).join(''):'<p class="muted">Bekleyen içerik yok.</p>'}</div>
+  <div class="panel" style="margin-top:14px"><h3>Tüm öğrenciler</h3><div class="scroll"><table><tr><th>Takma ad</th><th>Yaş</th><th>Sınıf</th><th>Hesap</th><th>Üretici</th></tr>${S.students.map(x=>`<tr><td>${esc(x.nick)}</td><td>${x.age}</td><td>${esc(x.grade)}</td><td>${x.status}</td><td>${CST[x.creator.status]}</td></tr>`).join('')}</table></div></div>`;
+}
+
+/* ---------- Yöntem ve uyum ---------- */
+let simRes=null;
+function viewYontem(){
+  return `<h2>Yöntem ve uyum</h2>
+  <div class="panel"><h3>Öğrenme Etkisi Puanı nasıl hesaplanır?</h3>
+  <p>Beğeni ve izlenme, içeriğin ne kadar öğrettiğini göstermez. Bu sistemde üretici puanı, içeriği kullanan akranların <strong>öğrenme kazancından</strong> hesaplanır.</p>
+  <ol class="clean"><li>Her öğrenen ön test çözer, içeriği izler/okur, son test çözer.</li>
+  <li>Kazanç (Hake): g = (son − ön) / (1 − ön), −1 ile 1 arasında. Ön testte tam puan alanlar hesaba katılmaz.</li>
+  <li>Az denemeli içerikler şansla yüksek çıkmasın diye ortalama, ${PRIOR_G} önsel değerine doğru çekilir: (n·ortalama + ${K_G}·${PRIOR_G}) / (n + ${K_G}).</li>
+  <li>Akran değerlendirmesi (doğruluk, anlaşılırlık, kaynak; 1–5) benzer biçimde ${PRIOR_R} değerine doğru çekilir (k=${K_R}).</li>
+  <li>Puan = 100 × (0,7 × kazanç + 0,3 × (değerlendirme − 1) / 4).</li>
+  <li>Kendi içeriğindeki denemeler, onaysız içerikler ve her kullanıcının ilk denemesinden sonrakiler sayılmaz.</li></ol>
+  <h3>Seviyeler</h3><div class="scroll"><table><tr><th>Üretici seviyesi</th><th>İçerik</th><th>Deneme</th><th>Puan</th></tr>${C_LEVELS.map(l=>`<tr><td>${l.name}</td><td>${l.contents}</td><td>${l.attempts}</td><td>${l.score}</td></tr>`).join('')}</table></div>
+  <p class="muted">Öğrenen seviyeleri: ${U_LEVELS.map(l=>`${l.name} (${l.xp} XP)`).join(', ')}.</p></div>
+  <div class="panel" style="margin-top:14px"><h3>Simülasyon: puan gerçek kaliteyi yakalıyor mu?</h3>
+  <p>Her sanal üreticiye gerçek bir öğretme gücü atanır; öğrenen sayısı 1 ile 80 arasında değişir ve her kazanç gürültülüdür. Beğeni sayısı kaliteden bağımsız, yalnızca deneme sayısıyla orantılı varsayılmıştır (bu bir varsayımdır, gerçek veri değildir).</p>
+  <button data-act="sim">400 sanal üreticiyle çalıştır</button>
+  ${simRes?`<div class="scroll" style="margin-top:12px"><table><tr><th>Ölçüt</th><th>Gerçek kaliteyle korelasyon (r)</th></tr><tr><td>Beğeni sayısı</td><td>${fmt(simRes.likes,2)}</td></tr><tr><td>Ham kazanç ortalaması</td><td>${fmt(simRes.raw,2)}</td></tr><tr><td>Çekilmiş kazanç (kullanılan yöntem)</td><td>${fmt(simRes.shrunk,2)}</td></tr></table></div><p class="muted">Sonuç sentetik veriyle üretilmiştir. Gerçek öğrenci verisi bu prototipte toplanmamıştır.</p>`:''}</div>
+  <div class="panel" style="margin-top:14px"><h3>Hukuki ve etik tasarım</h3><ul class="clean">
+  <li><strong>15 yaş sınırı:</strong> 15 yaş altı hesap açamaz (e-Devlet doğrulaması gerçek sistemde gerekir).</li>
+  <li><strong>15–17 yaş:</strong> kaydırmalı video akışı yok, otomatik oynatma yok, canlı yayın yok, özel mesaj yok, takip/öneri yok, reklam ve profilleme yok. Takma adla görünür.</li>
+  <li><strong>KVKK:</strong> aydınlatma metni ve açık rıza ayrı başlıklarda, ayrı onay kutularıyla alınır. Aydınlatma yalnızca "okudum ve anladım" ister. Rıza geri çekilebilir.</li>
+  <li><strong>Veli onayı:</strong> 18 yaş altı üretici rütbesi için zorunlu; kayıt tarihli tutulur.</li>
+  <li><strong>Moderasyon:</strong> her içerik yayından önce incelenir.</li></ul>
+  <p class="note">Aydınlatma ve rıza metinleri taslaktır. Bir eğitim platformunun 5651 kapsamındaki "sosyal ağ sağlayıcı" tanımına girip girmediği, hizmetin kurgusuna bağlıdır. Yayına almadan önce hukuki görüş alın.</p></div>
+  <div class="panel" style="margin-top:14px"><h3>TÜBİTAK 2204 eşlemesi</h3><div class="scroll"><table>
+  <tr><th>Gereklilik</th><th>Bu projede</th></tr>
+  <tr><td>Ana alan / tema</td><td>Yazılım; tematik alan E-Öğrenme</td></tr>
+  <tr><td>Yazılım geliştirme modeli</td><td>Artımlı ve yinelemeli: çekirdek akış, puanlama, onay akışı, kullanılabilirlik düzeltmeleri</td></tr>
+  <tr><td>Süreç bulguları</td><td>Gereksinim listesi, sürüm notları ve hata kayıtları tutulmalı (Ekler)</td></tr>
+  <tr><td>Test ve performans</td><td>Puanlama fonksiyonu birim testleri, simülasyon, pilot uygulama</td></tr>
+  <tr><td>Kullanılabilirlik</td><td>SUS anketi ve gözlem; pilotta ön/son test verisi</td></tr>
+  <tr><td>Etik ve izinler</td><td>Veli onamı, gönüllü katılım formu; MEB öğrencileriyle çalışılıyorsa Araştırma Uygulama İzni</td></tr>
+  <tr><td>Rapor</td><td>En fazla 20 sayfa; Özet, Amaç, Giriş, Yöntem, Bulgular, Sonuç, Kaynaklar</td></tr></table></div>
+  <p class="muted">Fikrin öğrencilere ait olması ve alınan yardımın raporda belirtilmesi 2204 etik kuralıdır. Bu prototip bir başlangıç noktasıdır.</p></div>
+  ${SB?'':'<div class="panel" style="margin-top:14px"><h3>Prototip ayarları</h3><div class="row"><button class="danger" data-act="reset">Demoyu sıfırla</button></div></div>'}`;
+}
+
+/* ---------- yönlendirme ve olaylar ---------- */
+function render(){
+  renderTop();const sess=S.session;let h;
+  if(!sess)h=viewLogin();
+  else if(sess.role==='moderator'){const r=route();h=r==='yontem'?viewYontem():viewMod()}
+  else if(!S.me){S.session=null;save();h=viewLogin()}
+  else if(S.me.status!=='onaylı')h=viewWait();
+  else{
+    const r=route();
+    if(r.startsWith('icerik-'))h=viewContent(r.slice(7));
+    else{flow=null;h={kesfet:viewKesfet,uret:viewUret,seviye:viewSeviye,rutbe:viewRutbe,yontem:viewYontem}[r]?.()||viewKesfet()}
+  }
+  $('#main').innerHTML=h;
+}
+window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button,[data-open]');if(!t)return;
+  if(t.dataset.open){location.hash='#icerik-'+t.dataset.open;return}
+  if(t.dataset.f){if(t.dataset.f==='cat')fCat=t.dataset.v;else fType=t.dataset.v;render();return}
+  if(t.dataset.ctype){syncDraft();cType=t.dataset.ctype;render();return}
+  if(t.dataset.go){flowAction(t.dataset.go);return}
+  if(t.dataset.slide){flow.slide+=+t.dataset.slide;render();return}
+  if(t.dataset.modacc){const x=S.students.find(y=>y.nick===t.dataset.nick);const st=t.dataset.modacc==='ok'?'onaylı':'reddedildi';
+    if(SB){const {error}=await SB.rpc('mod_set_account',{p_user:x.id,p_status:st});if(error)return toast(sbMsg(error));await refresh()}else{x.status=st;save()}
+    render();toast(st==='onaylı'?'Hesap onaylandı.':'Hesap reddedildi.');return}
+  if(t.dataset.modcr){const x=S.students.find(y=>y.nick===t.dataset.nick);const k=t.dataset.modcr;const st=k==='veli'?'incelemede':k==='ok'?'aktif':'reddedildi';
+    const note=k==='veli'?'Veli onayı kaydedildi (imzalı form)':k==='ok'?'Moderatör onayı, rütbe aktif':'Moderatör reddetti';
+    if(SB){const {error}=await SB.rpc('mod_set_creator',{p_user:x.id,p_status:st});if(error)return toast(sbMsg(error));await refresh()}else{x.creator.status=st;x.creator.log.push(`${note} · ${now()}`);save()}
+    render();toast(k==='veli'?'Veli onayı kaydedildi.':k==='ok'?'Üretici rütbesi verildi.':'Başvuru reddedildi.');return}
+  if(t.dataset.mod){const c=S.contents.find(x=>x.id===t.dataset.id);const ok=t.dataset.mod==='ok';
+    if(SB){const {error}=await SB.from('contents').update({status:ok?'onaylı':'reddedildi'}).eq('id',c.id);if(error)return toast(sbMsg(error));await refresh()}
+    else{if(ok)c.status='onaylı';else S.contents=S.contents.filter(x=>x!==c);save()}
+    render();toast(ok?'Onaylandı.':'Reddedildi.');return}
+  const a=t.dataset.act;if(!a)return;
+  if(a==='addq'){syncDraft();draft.qs.push({q:'',o:['','',''],a:0},{q:'',o:['','',''],a:0});render()}
+  else if(a==='submit')submitContent();
+  else if(a==='apply')applyCreator();
+  else if(a==='parent'){S.me.creator.log.push(`Veli onayı alındı (demo) · ${now()}`);S.me.creator.status='incelemede';save();toast('Veli onayı alındı, moderatör incelemesine geçti.');render()}
+  else if(a==='revoke'){
+    if(SB){const {error}=await SB.rpc('revoke_creator');if(error)return toast(sbMsg(error));await refresh()}
+    else{S.contents.filter(c=>c.author===S.me.nick&&c.status==='onaylı').forEach(c=>c.status='bekliyor');S.me.creator={status:'yok',log:[]};save()}
+    toast('Rıza geri çekildi, rütbe kaldırıldı.');render()}
+  else if(a==='refresh'){try{await refresh()}catch(e){toast(sbMsg(e))}render()}
+  else if(a==='login-student')loginStudent();
+  else if(a==='login-mod')loginMod();
+  else if(a==='logout'){if(SB){await SB.auth.signOut();S.session=null;S.me=null;S.students=[];S.contents=[]}else{S.session=null;bindMe()}flow=null;save();location.hash='';render()}
+  else if(a==='sim'){simRes=simulate(7,400);render()}
+  else if(a==='reset'){S=seed();bindMe();save();flow=null;simRes=null;location.hash='#kesfet';render()}
+});
+document.addEventListener('input',e=>{if(e.target.id==='q'){fQ=e.target.value;const p=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p)}});
+(async()=>{
+  if(SB){
+    $('#protoTxt').textContent='Canlı veritabanı modu: girdiğin bilgiler Supabase sunucusunda saklanır.';
+    $('#main').innerHTML='<p class="muted">Yükleniyor…</p>';
+    try{await refresh()}catch(e){toast(sbMsg(e))}
+  }
+  render();
+})();
+</script>
+</body></html>

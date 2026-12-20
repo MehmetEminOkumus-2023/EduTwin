@@ -1,0 +1,233 @@
+-- Akran Atölyesi: Supabase (Postgres) şeması
+-- Supabase panelinde SQL Editor'e yapıştırıp bir kez çalıştırın.
+-- Önce Authentication > Providers > Email bölümünde "Confirm email" seçeneğini KAPATIN
+-- (öğrenciler gerçek e-posta vermez; takma ad + parola ile giriş yapar).
+
+-- ========== Tablolar ==========
+create table public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  nick text not null check (nick ~ '^[A-Za-z0-9_.]{3,20}$'),
+  age int not null check (age between 15 and 30),          -- 15 yaş altı veritabanı düzeyinde reddedilir
+  grade text not null default 'Diğer',
+  role text not null default 'ogrenci' check (role in ('ogrenci','moderator')),
+  status text not null default 'bekliyor' check (status in ('bekliyor','onaylı','reddedildi')),
+  creator_status text not null default 'yok' check (creator_status in ('yok','veli','incelemede','aktif','reddedildi')),
+  veli_ad text,
+  veli_iletisim text,
+  req_at timestamptz not null default now()
+);
+create unique index profiles_nick_lower on public.profiles (lower(nick));
+
+create table public.consents (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  kind text not null check (kind in ('aydinlatma','acik_riza','veli_bildirimi','veli_onayi','moderator_karari','riza_geri_cekme')),
+  version int not null default 1,
+  note text,
+  created_at timestamptz not null default now()
+);
+
+create table public.contents (
+  id uuid primary key default gen_random_uuid(),
+  author_id uuid not null references public.profiles(id) on delete cascade,
+  type text not null check (type in ('video','blog','test')),
+  cat text not null check (cat in ('ders','hobi','spor','kisisel')),
+  title text not null check (char_length(title) between 4 and 90),
+  summary text not null check (char_length(summary) between 4 and 140),
+  body jsonb not null,
+  questions jsonb not null check (jsonb_typeof(questions)='array' and jsonb_array_length(questions)>=6 and jsonb_array_length(questions)%2=0),
+  status text not null default 'bekliyor' check (status in ('bekliyor','onaylı','reddedildi')),
+  created_at timestamptz not null default now()
+);
+
+create table public.attempts (
+  user_id uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  content_id uuid not null references public.contents(id) on delete cascade,
+  pre double precision not null check (pre between 0 and 1),
+  post double precision not null check (post between 0 and 1),
+  created_at timestamptz not null default now(),
+  primary key (user_id, content_id)            -- yalnızca ilk deneme sayılır
+);
+
+create table public.reviews (
+  user_id uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  content_id uuid not null references public.contents(id) on delete cascade,
+  dogruluk int not null check (dogruluk between 1 and 5),
+  anlasilirlik int not null check (anlasilirlik between 1 and 5),
+  kaynak int not null check (kaynak between 1 and 5),
+  created_at timestamptz not null default now(),
+  primary key (user_id, content_id)
+);
+
+-- ========== Yardımcı fonksiyonlar (RLS içinde kullanılır) ==========
+create function public.is_mod() returns boolean language sql stable security definer set search_path = public as $$
+  select exists(select 1 from profiles where id = auth.uid() and role = 'moderator')
+$$;
+create function public.is_active() returns boolean language sql stable security definer set search_path = public as $$
+  select exists(select 1 from profiles where id = auth.uid() and (role = 'moderator' or status = 'onaylı'))
+$$;
+create function public.is_creator() returns boolean language sql stable security definer set search_path = public as $$
+  select exists(select 1 from profiles where id = auth.uid() and status = 'onaylı' and creator_status = 'aktif')
+$$;
+
+-- ========== Kayıt tetikleyicisi: auth.users -> profiles ==========
+create function public.handle_new_user() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.raw_user_meta_data ? 'nick' then               -- moderatörler panelden eklenir, metaverisi olmaz
+    if coalesce(new.raw_user_meta_data->>'aydinlatma','') <> 'true' then
+      raise exception 'aydinlatma metni onayi gerekli';
+    end if;
+    insert into profiles(id, nick, age, grade)
+    values (new.id, new.raw_user_meta_data->>'nick', (new.raw_user_meta_data->>'age')::int,
+            coalesce(new.raw_user_meta_data->>'grade', 'Diğer'));
+    insert into consents(user_id, kind, note) values (new.id, 'aydinlatma', 'kayıt sırasında');
+  end if;
+  return new;
+end $$;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+create function public.nick_available(p_nick text) returns boolean language sql stable security definer set search_path = public as $$
+  select not exists(select 1 from profiles where lower(nick) = lower(p_nick))
+$$;
+
+-- ========== Satır düzeyinde güvenlik (RLS) ==========
+alter table public.profiles enable row level security;
+alter table public.consents enable row level security;
+alter table public.contents enable row level security;
+alter table public.attempts enable row level security;
+alter table public.reviews  enable row level security;
+
+create policy profiles_select on public.profiles for select to authenticated
+  using (id = auth.uid() or public.is_mod());
+
+create policy consents_select on public.consents for select to authenticated
+  using (user_id = auth.uid() or public.is_mod());
+
+create policy contents_select on public.contents for select to authenticated
+  using (author_id = auth.uid() or public.is_mod() or (status = 'onaylı' and public.is_active()));
+create policy contents_insert on public.contents for insert to authenticated
+  with check (author_id = auth.uid() and status = 'bekliyor' and public.is_creator());
+create policy contents_mod_update on public.contents for update to authenticated
+  using (public.is_mod()) with check (public.is_mod());
+create policy contents_mod_delete on public.contents for delete to authenticated
+  using (public.is_mod());
+
+create policy attempts_select on public.attempts for select to authenticated
+  using (user_id = auth.uid() or public.is_mod());
+create policy attempts_insert on public.attempts for insert to authenticated
+  with check (
+    user_id = auth.uid() and public.is_active()
+    and exists(select 1 from public.contents c where c.id = content_id and c.status = 'onaylı' and c.author_id <> auth.uid())
+  );
+
+create policy reviews_select on public.reviews for select to authenticated
+  using (user_id = auth.uid() or public.is_mod());
+create policy reviews_insert on public.reviews for insert to authenticated
+  with check (
+    user_id = auth.uid()
+    and exists(select 1 from public.attempts a where a.user_id = auth.uid() and a.content_id = reviews.content_id)
+    and exists(select 1 from public.contents c where c.id = content_id and c.status = 'onaylı' and c.author_id <> auth.uid())
+  );
+
+-- ========== Görünümler ==========
+-- İçerik + yazar takma adı + öğrenme istatistikleri. Görünüm sahibi (postgres) yetkisiyle çalışır,
+-- bu yüzden görünürlük kuralı burada yazılıdır. Tekil deneme satırları istemciye asla açılmaz.
+create view public.contents_feed as
+select c.id, c.type, c.cat, c.title, c.summary, c.body, c.questions, c.status, c.created_at,
+       c.author_id, p.nick as author_nick,
+       coalesce(a.n_all, 0) as n_all, coalesce(a.n, 0) as n, coalesce(a.mean_g, 0) as mean_g,
+       coalesce(r.m, 0) as m, coalesce(r.mean_r, 0) as mean_r
+from public.contents c
+join public.profiles p on p.id = c.author_id
+left join (
+  select content_id,
+         count(*) as n_all,
+         count(*) filter (where pre < 1) as n,
+         avg(greatest(-1, least(1, (post - pre) / nullif(1 - pre, 0)))) filter (where pre < 1) as mean_g
+  from public.attempts group by content_id
+) a on a.content_id = c.id
+left join (
+  select content_id, count(*) as m, avg((dogruluk + anlasilirlik + kaynak) / 3.0) as mean_r
+  from public.reviews group by content_id
+) r on r.content_id = c.id
+where c.author_id = auth.uid() or public.is_mod() or (c.status = 'onaylı' and public.is_active());
+
+-- XP sunucuda hesaplanır, istemci değiştiremez: tamamlama 10, kazanç>0 için +5, değerlendirme 3.
+create view public.my_xp as
+select (select 10 * count(*) + 5 * count(*) filter (where post > pre) from public.attempts where user_id = auth.uid())
+     + (select 3 * count(*) from public.reviews where user_id = auth.uid()) as xp;
+
+-- ========== İşlem fonksiyonları (RPC) ==========
+create function public.apply_creator(p_veli_ad text, p_veli_iletisim text) returns void
+language plpgsql security definer set search_path = public as $$
+declare me profiles;
+begin
+  select * into me from profiles where id = auth.uid();
+  if me.id is null or me.status <> 'onaylı' then raise exception 'hesap onaylı değil'; end if;
+  if me.creator_status not in ('yok','reddedildi') then raise exception 'açık başvuru var'; end if;
+  insert into consents(user_id, kind, note) values (me.id, 'aydinlatma', 'üretici başvurusu');
+  insert into consents(user_id, kind, note) values (me.id, 'acik_riza', 'içeriklerin ve takma adın herkese açık gösterimi');
+  if me.age < 18 then
+    if coalesce(trim(p_veli_ad), '') = '' or coalesce(trim(p_veli_iletisim), '') = '' then
+      raise exception 'veli bilgisi gerekli';
+    end if;
+    update profiles set creator_status = 'veli', veli_ad = trim(p_veli_ad), veli_iletisim = trim(p_veli_iletisim) where id = me.id;
+    insert into consents(user_id, kind, note) values (me.id, 'veli_bildirimi', 'Veli onayı istendi: ' || trim(p_veli_ad));
+  else
+    update profiles set creator_status = 'incelemede' where id = me.id;
+  end if;
+end $$;
+
+create function public.revoke_creator() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  update profiles set creator_status = 'yok', veli_ad = null, veli_iletisim = null where id = auth.uid() and creator_status <> 'yok';
+  update contents set status = 'bekliyor' where author_id = auth.uid() and status = 'onaylı';
+  insert into consents(user_id, kind, note) values (auth.uid(), 'riza_geri_cekme', 'rıza geri çekildi, rütbe ve yayındaki içerikler kaldırıldı');
+end $$;
+
+create function public.mod_set_account(p_user uuid, p_status text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_mod() then raise exception 'yetkisiz'; end if;
+  if p_status not in ('onaylı','reddedildi') then raise exception 'geçersiz durum'; end if;
+  update profiles set status = p_status where id = p_user and role = 'ogrenci';
+  insert into consents(user_id, kind, note) values (p_user, 'moderator_karari', 'Hesap ' || p_status);
+end $$;
+
+create function public.mod_set_creator(p_user uuid, p_status text) returns void
+language plpgsql security definer set search_path = public as $$
+declare cur text;
+begin
+  if not is_mod() then raise exception 'yetkisiz'; end if;
+  select creator_status into cur from profiles where id = p_user and role = 'ogrenci';
+  if not ((cur = 'veli' and p_status in ('incelemede','reddedildi')) or (cur = 'incelemede' and p_status in ('aktif','reddedildi'))) then
+    raise exception 'geçersiz geçiş: % -> %', cur, p_status;
+  end if;
+  update profiles set creator_status = p_status where id = p_user;
+  insert into consents(user_id, kind, note) values (p_user,
+    case when cur = 'veli' and p_status = 'incelemede' then 'veli_onayi' else 'moderator_karari' end,
+    case when cur = 'veli' and p_status = 'incelemede' then 'Veli onayı kaydedildi (imzalı form)'
+         when p_status = 'aktif' then 'Rütbe onaylandı' else 'Başvuru reddedildi' end);
+end $$;
+
+-- ========== Yetkiler ==========
+revoke all on all tables in schema public from anon, authenticated;
+grant select on public.profiles, public.consents, public.attempts, public.reviews to authenticated;
+grant select, insert, update, delete on public.contents to authenticated;
+grant insert on public.attempts, public.reviews to authenticated;
+grant select on public.contents_feed, public.my_xp to authenticated;
+
+revoke execute on function public.apply_creator(text,text), public.revoke_creator(),
+  public.mod_set_account(uuid,text), public.mod_set_creator(uuid,text) from public, anon;
+grant execute on function public.apply_creator(text,text), public.revoke_creator(),
+  public.mod_set_account(uuid,text), public.mod_set_creator(uuid,text) to authenticated;
+grant execute on function public.nick_available(text) to anon, authenticated;
+
+-- ========== İlk moderatör ==========
+-- 1) Authentication > Users > Add user ile e-posta + parola ile bir kullanıcı oluşturun.
+-- 2) Aşağıdaki satırı kendi e-postanızla çalıştırın:
+--
+ insert into public.profiles (id, nick, age, grade, role, status)
+ select id, 'moderator1', 30, 'Diğer', 'moderator', 'onaylı' from auth.users where email = 'mehmeteminokumus23@gmail.com';
