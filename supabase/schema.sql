@@ -1,12 +1,13 @@
 -- Akran Atölyesi: Supabase (Postgres) şeması
 -- Supabase panelinde SQL Editor'e yapıştırıp bir kez çalıştırın.
--- Önce Authentication > Providers > Email bölümünde "Confirm email" seçeneğini KAPATIN
--- (öğrenciler gerçek e-posta vermez; takma ad + parola ile giriş yapar).
+-- Önce Authentication > Providers > Email bölümünü kontrol edin.
+-- Yeni kayıtlar gerçek e-posta ve takma ad kullanır; giriş e-posta veya takma adla yapılabilir.
 
 -- ========== Tablolar ==========
 create table public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   nick text not null check (nick ~ '^[A-Za-z0-9_.]{3,20}$'),
+  email text,
   age int not null check (age between 15 and 30),          -- 15 yaş altı veritabanı düzeyinde reddedilir
   grade text not null default 'Diğer',
   role text not null default 'ogrenci' check (role in ('ogrenci','moderator')),
@@ -17,6 +18,7 @@ create table public.profiles (
   req_at timestamptz not null default now()
 );
 create unique index profiles_nick_lower on public.profiles (lower(nick));
+create unique index profiles_email_lower on public.profiles (lower(email)) where email is not null;
 
 create table public.consents (
   id bigint generated always as identity primary key,
@@ -77,8 +79,9 @@ begin
     if coalesce(new.raw_user_meta_data->>'aydinlatma','') <> 'true' then
       raise exception 'aydinlatma metni onayi gerekli';
     end if;
-    insert into profiles(id, nick, age, grade)
-    values (new.id, new.raw_user_meta_data->>'nick', (new.raw_user_meta_data->>'age')::int,
+    insert into profiles(id, nick, email, age, grade)
+    values (new.id, new.raw_user_meta_data->>'nick', lower(coalesce(new.email, '')),
+            (new.raw_user_meta_data->>'age')::int,
             coalesce(new.raw_user_meta_data->>'grade', 'Diğer'));
     insert into consents(user_id, kind, note) values (new.id, 'aydinlatma', 'kayıt sırasında');
   end if;
@@ -89,6 +92,11 @@ create trigger on_auth_user_created after insert on auth.users
 
 create function public.nick_available(p_nick text) returns boolean language sql stable security definer set search_path = public as $$
   select not exists(select 1 from profiles where lower(nick) = lower(p_nick))
+$$;
+
+create function public.login_email_by_nick(p_nick text) returns text
+language sql stable security definer set search_path = public as $$
+  select email from profiles where lower(nick)=lower(p_nick) limit 1
 $$;
 
 -- ========== Satır düzeyinde güvenlik (RLS) ==========
@@ -223,7 +231,7 @@ revoke execute on function public.apply_creator(text,text), public.revoke_creato
   public.mod_set_account(uuid,text), public.mod_set_creator(uuid,text) from public, anon;
 grant execute on function public.apply_creator(text,text), public.revoke_creator(),
   public.mod_set_account(uuid,text), public.mod_set_creator(uuid,text) to authenticated;
-grant execute on function public.nick_available(text) to anon, authenticated;
+grant execute on function public.nick_available(text), public.login_email_by_nick(text) to anon, authenticated;
 
 -- ========== İlk moderatör ==========
 -- 1) Authentication > Users > Add user ile e-posta + parola ile bir kullanıcı oluşturun.

@@ -223,9 +223,10 @@ function viewLogin(){
   return `<h2>Hoş geldin</h2><p class="muted">Devam etmek için giriş türünü seç.</p>
   <div class="cols">
   <div class="panel"><h3>Öğrenci girişi</h3>
-   <p class="muted">Yeni öğrenciler kayıt isteği gönderir; moderatör onayından sonra içeriklere erişir. Mevcut hesabın varsa yalnızca takma adını yaz.</p>
+   <p class="muted">Yeni öğrenciler gerçek e-posta ve takma ad ile kayıt isteği gönderir. Mevcut hesabında e-posta veya takma adla giriş yapabilirsin.</p>
    ${SB?'<label for="lm">İşlem</label><select id="lm"><option value="giris">Giriş yap</option><option value="kayit">Yeni kayıt</option></select>':''}
    <label for="ln">Takma ad (gerçek adını kullanma)</label><input id="ln" maxlength="20" autocomplete="off">
+   ${SB?'<label for="le">E-posta (giriş ve kayıt için)</label><input id="le" type="email" autocomplete="email">':''}
    ${SB?'<label for="lp">Parola (en az 8 karakter)</label><input id="lp" type="password" autocomplete="off">':''}
    <label for="la">Yaş</label><input id="la" type="number" min="5" max="30" inputmode="numeric">
    <label for="lg">Sınıf</label><select id="lg"><option>9. sınıf</option><option>10. sınıf</option><option>11. sınıf</option><option>12. sınıf</option><option>Diğer</option></select>
@@ -262,7 +263,6 @@ function loginMod(){
 /* ---------- Supabase katmanı ---------- */
 const KIND={aydinlatma:'Aydınlatma metni okundu',acik_riza:'Açık rıza verildi',veli_bildirimi:'Veli bildirimi',veli_onayi:'Veli onayı kaydedildi',moderator_karari:'Moderatör kararı',riza_geri_cekme:'Rıza geri çekildi'};
 const trDate=d=>new Date(d).toLocaleString('tr-TR');
-const nickEmail=n=>n.toLowerCase()+'@example.com';
 function sbMsg(e){const m=(e&&e.message)||String(e);
   if(/aydinlatma/i.test(m))return 'Aydınlatma metni onayı gerekli.';
   if(/Invalid login/i.test(m))return 'Takma ad/e-posta veya parola hatalı.';
@@ -300,22 +300,31 @@ async function refresh(){
   }
 }
 async function loginStudentSB(){
-  const nick=$('#ln').value.trim(),pw=$('#lp').value,mode=$('#lm').value,msg=$('#lmsg');
-  if(!/^[A-Za-z0-9_.]{3,20}$/.test(nick))return toast('Takma ad 3–20 karakter: İngilizce harf, rakam, _ veya .');
+  const nick=$('#ln').value.trim(),email=$('#le').value.trim().toLowerCase(),pw=$('#lp').value,mode=$('#lm').value,msg=$('#lmsg');
   if(pw.length<8)return toast('Parola en az 8 karakter olmalı.');
   try{
     if(mode==='kayit'){
+      if(!/^[A-Za-z0-9_.]{3,20}$/.test(nick))return toast('Takma ad 3–20 karakter: İngilizce harf, rakam, _ veya .');
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return toast('Geçerli bir e-posta adresi gir.');
       const age=parseInt($('#la').value);
       if(!age)return toast('Yaşını yaz.');
       if(age<15){msg.innerHTML='<div class="lock" style="margin-top:10px"><strong>Bu hizmet 15 yaş altına açık değildir.</strong><br>5651 sayılı Kanun ek m.4 uyarınca kayıt oluşturulamaz ve veli izni bu kuralı kaldırmaz. Girdiğin bilgiler kaydedilmedi.</div>';return}
       if(!$('#lk').checked)return toast('Aydınlatma metnini okuduğunu onayla.');
       const {data:free}=await SB.rpc('nick_available',{p_nick:nick});
       if(free===false)return toast('Bu takma ad kullanımda.');
-      const {data,error}=await SB.auth.signUp({email:nickEmail(nick),password:pw,options:{data:{nick,age,grade:$('#lg').value,aydinlatma:'true'}}});
+      const {data,error}=await SB.auth.signUp({email,password:pw,options:{data:{nick,age,grade:$('#lg').value,aydinlatma:'true'}}});
       if(error)return toast(sbMsg(error));
       if(!data.session)return toast('Kayıt alındı ama oturum açılamadı. Supabase panelinde e-posta doğrulamasını kapatın.');
     }else{
-      const {error}=await SB.auth.signInWithPassword({email:nickEmail(nick),password:pw});
+      let loginEmail=email;
+      if(!loginEmail){
+        if(!/^[A-Za-z0-9_.]{3,20}$/.test(nick))return toast('E-posta veya geçerli bir takma ad gir.');
+        const {data:resolved,error:resolveError}=await SB.rpc('login_email_by_nick',{p_nick:nick});
+        if(resolveError)return toast(sbMsg(resolveError));
+        if(!resolved)return toast('Bu takma ada ait hesap bulunamadı.');
+        loginEmail=resolved;
+      }
+      const {error}=await SB.auth.signInWithPassword({email:loginEmail,password:pw});
       if(error)return toast(sbMsg(error));
     }
     await refresh();location.hash='';render();

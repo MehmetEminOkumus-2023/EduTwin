@@ -14,7 +14,8 @@ Site iki modda çalışır. `akran-atolyesi.html` içinde Supabase ayarları bo�
 
 ## 3. Giriş ayarları
 **Authentication > Providers > Email** bölümünde:
-- **Confirm email** seçeneğini **kapat**. Öğrenciler e-posta vermez; takma ad + parolayla giriş yapar (arka planda `takmaad@example.com` biçiminde sahte bir adres kullanılır, bu adrese posta gitmez).
+- Yeni kurulumda **Confirm email** kapatılabilir. Öğrenciler gerçek e-posta ve takma ad ile kayıt olur.
+- Öğrenciler girişte gerçek e-posta veya takma ad kullanabilir.
 - Parola uzunluğunu en az 8 yap.
 
 ## 4. İlk moderatörü oluştur
