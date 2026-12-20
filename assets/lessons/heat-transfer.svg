@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" role="img">
+  <defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#fc6c85"/><stop offset="1" stop-color="#ffbd59"/></linearGradient></defs>
+  <rect width="800" height="360" rx="32" fill="url(#bg)"/>
+  <circle cx="255" cy="180" r="88" fill="#fc6c85" stroke="#fff" stroke-width="12"/><circle cx="548" cy="180" r="88" fill="#37a9f5" stroke="#fff" stroke-width="12"/>
+  <path d="M372 138h68l-20-20m20 20-20 20M428 220h-68l20-20m-20 20 20 20" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="255" y="191" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="27" font-weight="800">SICAK</text>
+  <text x="548" y="191" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="27" font-weight="800">SOĞUK</text>
+  <text x="400" y="326" text-anchor="middle" fill="#26314a" font-family="system-ui,sans-serif" font-size="28" font-weight="800">Isı: sıcaktan soğuğa enerji aktarımı</text>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" role="img">
+  <defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#fc6c85"/><stop offset="1" stop-color="#ffbd59"/></linearGradient></defs>
+  <rect width="800" height="360" rx="32" fill="url(#bg)"/>
+  <circle cx="676" cy="80" r="45" fill="#fff" opacity=".35"/><path d="M82 287h636" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".7"/>
+  <circle cx="390" cy="84" r="34" fill="#fff"/><path d="M383 125 330 205l74 28 57-80M345 203l-72 66m128-35 42 73m-87-104 78-36 71 54" fill="none" stroke="#25314c" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m250 118 26-28 25 28m191 7 28-28 27 28" fill="none" stroke="#18c8a8" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="400" y="335" text-anchor="middle" fill="#25314c" font-family="system-ui,sans-serif" font-size="28" font-weight="700">Hafif başla · Hareketi kontrollü artır</text>
+</svg>

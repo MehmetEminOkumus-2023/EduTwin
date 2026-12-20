@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" role="img">
+  <defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#18c8a8"/><stop offset="1" stop-color="#37a9f5"/></linearGradient></defs>
+  <rect width="800" height="360" rx="32" fill="url(#bg)"/>
+  <circle cx="400" cy="184" r="116" fill="#fff" opacity=".96"/><circle cx="400" cy="184" r="93" fill="none" stroke="#7657f6" stroke-width="18" stroke-dasharray="440 150" transform="rotate(-90 400 184)"/>
+  <path d="M392 102v87l58 34" fill="none" stroke="#fc6c85" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="365" y="47" width="70" height="16" rx="8" fill="#ffbd59"/><rect x="390" y="28" width="20" height="27" rx="8" fill="#ffbd59"/>
+  <text x="400" y="220" text-anchor="middle" fill="#26314a" font-family="system-ui,sans-serif" font-size="33" font-weight="800">25 + 5</text>
+  <text x="400" y="338" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="27" font-weight="700">Odaklan · Kısa mola · Tekrar et</text>
+</svg>

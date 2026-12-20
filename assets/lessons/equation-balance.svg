@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" role="img">
+  <defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#7657f6"/><stop offset="1" stop-color="#37a9f5"/></linearGradient></defs>
+  <rect width="800" height="360" rx="32" fill="url(#bg)"/>
+  <circle cx="105" cy="72" r="44" fill="#ffbd59" opacity=".9"/><circle cx="710" cy="292" r="72" fill="#fc6c85" opacity=".85"/>
+  <path d="M400 76v196M270 114h260M330 114l-62 116h124l-62-116Zm140 0-62 116h124l-62-116ZM320 276h160" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="204" y="228" width="116" height="44" rx="18" fill="#ffbd59"/><rect x="480" y="228" width="116" height="44" rx="18" fill="#18c8a8"/>
+  <text x="400" y="58" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="28" font-weight="700">Eşitliğin iki tarafı dengede</text>
+  <text x="262" y="259" text-anchor="middle" fill="#24304a" font-family="system-ui,sans-serif" font-size="24" font-weight="700">x + 5</text>
+  <text x="538" y="259" text-anchor="middle" fill="#24304a" font-family="system-ui,sans-serif" font-size="24" font-weight="700">12</text>
+</svg>

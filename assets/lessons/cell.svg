@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" role="img">
+  <defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#ffbd59"/><stop offset="1" stop-color="#fc6c85"/></linearGradient></defs>
+  <rect width="800" height="360" rx="32" fill="url(#bg)"/>
+  <ellipse cx="400" cy="184" rx="252" ry="124" fill="#fff" opacity=".94" stroke="#7657f6" stroke-width="14"/>
+  <ellipse cx="397" cy="185" rx="61" ry="52" fill="#7657f6"/><circle cx="410" cy="178" r="15" fill="#37a9f5"/>
+  <path d="M240 173c-25-38 38-54 57-17 16 31-23 42-57 17Zm336 31c-32 19-54-4-34-31 19-26 57-4 34 31Zm-193 62c-25-28 17-52 42-31 25 22-10 48-42 31Z" fill="#18c8a8" stroke="#12a688" stroke-width="5"/>
+  <path d="M268 126 222 94M497 116l42-35M473 259l36 30M321 259l-38 30" stroke="#26314a" stroke-width="5" stroke-dasharray="8 8"/>
+  <text x="400" y="342" text-anchor="middle" fill="#26314a" font-family="system-ui,sans-serif" font-size="26" font-weight="700">Hücre zarı · Çekirdek · Mitokondri · Ribozom</text>
+</svg>

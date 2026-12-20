@@ -5,22 +5,27 @@ Arayüz: `index.html`. Demo modunda sunucu gerekmez; tarayıcıda açılır ve v
 
 ## Neler var
 - Keşfet: ders, hobi, sportif aktivite, kişisel gelişim içerikleri (video, blog, test)
-- Öğrenme akışı: ön test → içerik → son test → akran değerlendirmesi
-- İçerik üret: video (adım adım anlatım + isteğe bağlı dosya), blog, test; soru havuzu ön/son teste bölünür
+- Öğrenme akışı: 5 soruluk ön test → görsel/video/metin dersi → 5 soruluk son test → akran değerlendirmesi
+- İçerik üret: video (adım adım anlatım + YouTube bağlantısı), blog, test; yeni içeriklerde en az 10 soru
+- Görsel kaynaklar: özgün SVG ders çizimleri ve atıf bilgisiyle HTTPS görsel ekleme
+- Akran yorumları: dersi tamamlayanlar yazar; yorumlar onay kuyruğundan geçer ve bildirilebilir
+- Destek kutusu: öğrenci ile moderatör arasında özel, kayıtlı görüşme; öğrenci-öğrenci özel mesajı yok
 - Öğrenme Etkisi Puanı: beğeniye değil, akranların öğrenme kazancına (Hake g) ve akran değerlendirmesine dayanır
 - Seviyeler: öğrenen (XP) ve üretici (içerik, deneme, puan eşikleri)
 - Üretici başvurusu: aydınlatma metni, ayrı açık rıza, 18 yaş altı için veli onayı, rızayı geri çekme
 - Moderasyon kuyruğu, puan simülasyonu, 2204 eşleme tablosu
 - CV ve başvuru özetiyle moderatör başvurusu; mevcut moderatörlerin onay/red akışı
 - Video içeriklerinde gizlilik geliştirilmiş YouTube oynatıcısı
+- Akif karakteriyle sunulan yapay zekâ içerik üreticisi EduBot için ayrılmış takma ad ve altı örnek eğitim içeriği
 
 ## Giriş ve veritabanı
-Öğrenci ve moderatör girişi vardır. 18 yaş altı öğrencilerden farklı bir veli e-postası alınır ve Resend üzerinden tek kullanımlık onay bağlantısı gönderilir. Ayar boşsa demo modda çalışır (moderatör: `moderator` / `2204demo`, güvenli değildir). Canlı kurulum için `KURULUM.md` ve `supabase/schema.sql` dosyalarına bakın.
+Öğrenciler e-posta veya takma adla giriş yapabilir. Kayıtta 18 yaş altı için veli e-postası alınmaz; hesaplar moderatör onayını bekler. Ayar boşsa demo modda çalışır (moderatör: `moderator` / `2204demo`, güvenli değildir). Canlı kurulum ve EduBot içeriklerini eklemek için `KURULUM.md` dosyasına bakın.
 
 ## Bilinen sınırlar (2204 raporunda açıkça yazın)
-- Gerçek kimlik/e-Devlet yaş doğrulaması yoktur. Veli onayı e-posta bağlantısıyla kaydedilir; yaş beyanının doğruluğunu tek başına kanıtlamaz.
+- Gerçek kimlik/e-Devlet yaş doğrulaması yoktur; yaş beyanının doğruluğu doğrulanmaz.
 - Örnek içerikler ve puanlar uydurmadır; simülasyon sentetik veridir.
-- Ön/son test 3'er soruyla kaba ölçer; gerçek kullanımda soru havuzunu büyütün.
+- EduBot giriş yapabilen bir Auth hesabı değil, takma adı rezerve edilmiş ve açıkça yapay zekâ olarak etiketlenen sistem yazarıdır. Akif, botun kurgusal anlatıcı karakteridir. Ders slaytları yapay zekâ tarafından hazırlanmıştır; fotosentez dersindeki İngilizce CrashCourse videosu yalnızca tamamlayıcı, harici YouTube kaynağıdır.
+- Örnek içerikler 5'er soruluk ön/son test kullanır; gerçek sınavlarda madde kalitesini ve ölçme geçerliğini ayrıca değerlendirin.
 - Aydınlatma ve rıza metinleri taslaktır; 5651 kapsamı için hukuki görüş alın.
 - 2204 için proje başvuruda tamamlanmış olmalı; öğrencilerle uygulama yapılacaksa MEB Araştırma Uygulama İzni ve veli onamı gerekir.
 

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" role="img">
+  <defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#18c8a8"/><stop offset="1" stop-color="#ffbd59"/></linearGradient></defs>
+  <rect width="800" height="360" rx="32" fill="url(#bg)"/>
+  <circle cx="650" cy="76" r="48" fill="#fff" opacity=".9"/><g stroke="#fff" stroke-width="8" opacity=".8"><path d="M650 12v-8M650 148v-8M586 76h-8M722 76h-8M605 31l-7-7M702 120l-7-7M695 31l7-7M598 120l7-7"/></g>
+  <path d="M390 296c-5-79 7-143 24-210" fill="none" stroke="#26314a" stroke-width="15" stroke-linecap="round"/>
+  <path d="M408 174c-93 13-145-27-132-81 70-5 122 22 132 81Zm13-42c16-87 75-123 122-92-15 68-56 104-122 92Zm-16 97c-76 9-121-24-111-68 60-7 102 18 111 68Z" fill="#18c8a8" stroke="#fff" stroke-width="8"/>
+  <path d="M250 290h310" stroke="#26314a" stroke-width="14" stroke-linecap="round"/>
+  <text x="400" y="342" text-anchor="middle" fill="#26314a" font-family="system-ui,sans-serif" font-size="25" font-weight="800">Işık + su + karbondioksit → glikoz + oksijen</text>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" role="img">
+  <defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#7657f6"/><stop offset="1" stop-color="#fc6c85"/></linearGradient></defs>
+  <rect width="800" height="360" rx="32" fill="url(#bg)"/>
+  <rect x="192" y="85" width="416" height="190" rx="26" fill="#fff"/>
+  <g fill="#18c8a8"><rect x="225" y="118" width="76" height="48" rx="12"/><rect x="319" y="118" width="76" height="48" rx="12"/><rect x="413" y="118" width="76" height="48" rx="12"/><rect x="507" y="118" width="76" height="48" rx="12"/></g>
+  <g fill="#ffbd59"><rect x="225" y="183" width="76" height="48" rx="12"/><rect x="319" y="183" width="76" height="48" rx="12"/></g>
+  <g fill="#e8eaf2"><rect x="413" y="183" width="76" height="48" rx="12"/><rect x="507" y="183" width="76" height="48" rx="12"/></g>
+  <text x="400" y="326" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="30" font-weight="800">25 / 100 = 1 / 4 = %25</text>
+</svg>
