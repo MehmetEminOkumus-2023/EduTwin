@@ -38,21 +38,30 @@ const SUPABASE_URL='https://XXXX.supabase.co', SUPABASE_ANON_KEY='eyJ...';
 3. **service_role** anahtarını asla dosyaya koyma. Yalnızca anon anahtar kullanılır; güvenliği RLS kuralları sağlar.
 
 ## 6. Veli onayı için Resend
-1. Resend hesabında gönderici alan adını doğrula. `EDUTWIN_FROM_EMAIL`, Resend'de doğrulanmış adrese ait olmalı (ör. `EduTwin <onay@ornekalanadiniz.com>`).
-2. Supabase CLI kurulu makinede proje klasöründe Supabase projesini bağla:
-```sh
+Veli onay e-postası kodu `supabase/functions/parent-consent/index.ts` içinde hazır. Resend hesabı, doğrulanmış gönderici adresi ve gizli API anahtarı sana ait olduğu için bu ayarları senin yapman gerekiyor. API anahtarını bana gönderme ve `index.html` içine yazma.
+
+1. Resend hesabı oluştur veya hesabına gir. **Domains** bölümünde gönderici alan adını ekleyip Resend'in istediği DNS kayıtlarıyla doğrula. Örneğin doğrulanmış alan adın `ornekalanadiniz.com` ise gönderici `EduTwin <onay@ornekalanadiniz.com>` olabilir. Resend'den bir API key oluştur; bu değeri gizli tut.
+2. Önce Supabase **SQL Editor**'de `supabase/moderator-youtube-migration.sql` dosyasının tamamını çalıştır. Daha önce çalıştırdıysan tekrar çalıştırman gerekmez. Bu adım olmadan veli onay tablosu ve sunucu doğrulamaları bulunmaz.
+3. Supabase Dashboard > **Edge Functions > Secrets** sayfasında aşağıdaki üç secret'ı ekle. Gizli anahtarı sadece `RESEND_API_KEY` değeri alanına yapıştır:
+   - `RESEND_API_KEY`: Resend'de oluşturduğun API key
+   - `EDUTWIN_FROM_EMAIL`: doğrulanmış gönderici (ör. `EduTwin <onay@ornekalanadiniz.com>`)
+   - `EDUTWIN_SITE_URL`: `https://edutwin-five.vercel.app`
+
+   [EduTwin Supabase Function Secrets](https://supabase.com/dashboard/project/mtpcuronustiicwdlyam/functions/secrets)
+4. Edge Function'ı göndermek için Windows'ta Supabase CLI gerekir. Scoop kurulu değilse önce [Scoop'u kur](https://scoop.sh/). Ardından PowerShell'de Supabase CLI'yi kur:
+```powershell
+scoop bucket add supabase https://github.com/supabase/scoop-bucket.git
+scoop install supabase
+```
+5. Proje klasöründe PowerShell açıp Supabase projesine bağlan ve fonksiyonu dağıt:
+```powershell
 supabase login
 supabase link --project-ref mtpcuronustiicwdlyam
-```
-3. Resend API anahtarını ve gönderici/site bilgilerini Supabase Function secrets olarak ayarla. Yer tutucuları kendi Resend bilgilerinizle değiştirin; anahtarı HTML'ye veya Git'e eklemeyin:
-```sh
-supabase secrets set RESEND_API_KEY="re_..." EDUTWIN_FROM_EMAIL="EduTwin <onay@ornekalanadiniz.com>" EDUTWIN_SITE_URL="https://edutwin-five.vercel.app"
-```
-4. Fonksiyonu dağıt:
-```sh
 supabase functions deploy parent-consent
 ```
 `SUPABASE_URL`, `SUPABASE_ANON_KEY` ve `SUPABASE_SERVICE_ROLE_KEY` Supabase Edge Functions ortamında otomatik sağlanır. `parent-consent` fonksiyonu gelen öğrenci oturumunu ayrıca Auth API ile doğrular; ham onay token'ı yalnızca veliye e-postalanır, veritabanına SHA-256 özeti yazılır ve token 24 saat/tek kullanım ile sınırlandırılır. Yeniden gönderimler en az bir dakika aralıklıdır.
+
+Supabase CLI bilgisayarda yoksa Scoop ile kurman gerekir. Resend anahtarı Vercel'e değil Supabase Function Secrets'a eklenir; Supabase CLI komutlarını da repo klasöründe çalıştır. Migration, secrets ve function deployment tamamlandıktan sonra 18 yaş altı bir test hesabıyla, öğrenci adresinden farklı bir veli e-postasına gönderim yaparak doğrula. Gerçek öğrencilerin hesaplarında test e-postası kullanma.
 
 ## 7. Yayınla
 Projeyi Vercel veya başka bir statik barındırıcıya yükle. Supabase'de **Authentication > URL Configuration** bölümüne site adresini ekle. `EDUTWIN_SITE_URL` değeri de veli onay bağlantılarının gideceği yayımlanmış HTTPS adresi olmalıdır.
