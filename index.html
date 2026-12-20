@@ -124,6 +124,20 @@ function simulate(seed,N){
 const CATS={ders:'Ders',hobi:'Hobi',spor:'Sportif aktivite',kisisel:'Kişisel gelişim'};
 const TYPES={video:'Video',blog:'Blog',test:'Test'};
 const KEY='akran-atolyesi-v2';
+let moderatorApps=[];
+function youtubeVideoId(value){
+  try{
+    const url=new URL(value.trim());
+    if(url.protocol!=='https:')return null;
+    let id=null;
+    if(url.hostname==='youtu.be')id=url.pathname.split('/').filter(Boolean)[0];
+    else if(url.hostname==='youtube.com'||url.hostname.endsWith('.youtube.com')){
+      if(url.pathname==='/watch')id=url.searchParams.get('v');
+      else id=url.pathname.match(/^\/(?:embed|shorts|live)\/([^/?]+)/)?.[1]||null;
+    }
+    return id&&/^[A-Za-z0-9_-]{11}$/.test(id)?id:null;
+  }catch{return null}
+}
 // ---- Supabase ayarları: ikisi de doluysa canlı veritabanı modu, boşsa demo mod ----
 const SUPABASE_URL='https://mtpcuronustiicwdlyam.supabase.co', SUPABASE_ANON_KEY='sb_publishable_KyYtW-4fvNFx6MKrtrmw9g_PUiH1W-V';
 let SB=null;
@@ -240,7 +254,14 @@ function viewLogin(){
    <label for="mu">${SB?'E-posta':'Kullanıcı adı'}</label><input id="mu" autocomplete="off">
    <label for="mp">Parola</label><input id="mp" type="password" autocomplete="off">
    ${SB?'':`<p class="note" style="margin-top:12px">Demo bilgileri: kullanıcı adı <strong>${MOD_USER}</strong>, parola <strong>${MOD_PASS}</strong>. Bu kontrol tarayıcıda yapılır ve güvenli değildir; gerçek sistemde sunucu tarafı kimlik doğrulama gerekir.</p>`}
-   <p><button data-act="login-mod">Moderatör olarak giriş yap</button></p></div></div>`;
+   <p><button data-act="login-mod">Moderatör olarak giriş yap</button></p></div>
+  ${SB?`<div class="panel"><h3>Yeni moderatör başvurusu</h3>
+   <p class="muted">Başvurunuz mevcut moderatörlerce incelenir. Onaylanmadan moderatör yetkisi verilmez. CV'niz özel depoda tutulur ve yalnızca başvuru sahibi ile moderatörler görüntüleyebilir.</p>
+   <label for="mae">E-posta</label><input id="mae" type="email" autocomplete="email">
+   <label for="map">Parola (en az 8 karakter)</label><input id="map" type="password" autocomplete="new-password">
+   <label for="macv">CV dosyası (PDF, DOC veya DOCX; en çok 5 MB)</label><input id="macv" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+   <label for="masummary">Kısa özgeçmiş ve başvuru özeti (50–3000 karakter)</label><textarea id="masummary" maxlength="3000"></textarea>
+   <p><button data-act="apply-moderator">Başvuruyu gönder</button></p></div>`:''}</div>`;
 }
 function loginStudent(){
   if(SB)return loginStudentSB();
@@ -276,21 +297,32 @@ function mapProfile(p,cons){
       log:cons.filter(r=>r.user_id===p.id).map(r=>`${KIND[r.kind]||r.kind} · ${trDate(r.created_at)}${r.note?' · '+r.note:''}`)}};
 }
 async function refresh(){
-  S.session=null;S.me=null;S.students=[];S.contents=[];
+  S.session=null;S.me=null;S.students=[];S.contents=[];moderatorApps=[];
   const {data:sd}=await SB.auth.getSession();const session=sd&&sd.session;
   if(!session)return;
   const uid=session.user.id;
   const {data:prof}=await SB.from('profiles').select('*').eq('id',uid).maybeSingle();
   if(!prof){await SB.auth.signOut();return}
   const q=[SB.from('contents_feed').select('*').order('created_at'),SB.from('consents').select('*').order('created_at')];
-  if(prof.role==='moderator')q.push(SB.from('profiles').select('*').eq('role','ogrenci').order('req_at'));
+  if(prof.role==='moderator'){
+    q.push(SB.from('profiles').select('*').eq('role','ogrenci').order('req_at'));
+    q.push(SB.from('moderator_applications').select('*').eq('status','pending').order('created_at'));
+  }
   else q.push(SB.from('attempts').select('content_id,pre,post').eq('user_id',uid),SB.from('reviews').select('content_id').eq('user_id',uid),SB.from('my_xp').select('xp').maybeSingle());
   const res=await Promise.all(q);
   const bad=res.find(r=>r.error);if(bad)throw bad.error;
   const cons=res[1].data||[];
-  S.contents=(res[0].data||[]).map(r=>({id:r.id,type:r.type,cat:r.cat,title:r.title,summary:r.summary,body:r.body,questions:r.questions,status:r.status,author:r.author_nick,attempts:[],ratings:[],
+  S.contents=(res[0].data||[]).map(r=>({id:r.id,type:r.type,cat:r.cat,title:r.title,summary:r.summary,body:r.body,youtubeId:r.youtube_video_id||null,questions:r.questions,status:r.status,author:r.author_nick,attempts:[],ratings:[],
     stats:{nAll:+r.n_all,n:+r.n,meanG:+r.mean_g,m:+r.m,meanR:+r.mean_r}}));
-  if(prof.role==='moderator'){S.session={role:'moderator'};S.students=(res[2].data||[]).map(x=>mapProfile(x,cons))}
+  if(prof.role==='moderator'){
+    S.session={role:'moderator'};
+    S.students=(res[2].data||[]).map(x=>mapProfile(x,cons));
+    moderatorApps=await Promise.all((res[3].data||[]).map(async app=>{
+      const {data,error}=await SB.storage.from('moderator-cvs').createSignedUrl(app.cv_path,600);
+      if(error)throw error;
+      return {...app,cv_url:data.signedUrl};
+    }));
+  }
   else{
     const me=mapProfile(prof,cons);
     (res[2].data||[]).forEach(a=>{me.done[a.content_id]={pre:a.pre,post:a.post}});
@@ -339,6 +371,64 @@ async function loginModSB(){
     location.hash='';render();
   }catch(e){toast(sbMsg(e))}
 }
+async function submitModeratorApplication(){
+  const email=$('#mae').value.trim().toLowerCase(),password=$('#map').value;
+  const file=$('#macv').files[0],summary=$('#masummary').value.trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return toast('Geçerli bir e-posta adresi gir.');
+  if(password.length<8)return toast('Parola en az 8 karakter olmalı.');
+  if(summary.length<50||summary.length>3000)return toast('Özet 50–3000 karakter arasında olmalı.');
+  if(!file)return toast('CV dosyanı seç.');
+  if(file.size>5*1024*1024)return toast('CV dosyası 5 MB sınırını aşamaz.');
+  const extension=file.name.split('.').pop().toLowerCase();
+  const types={
+    pdf:'application/pdf',
+    doc:'application/msword',
+    docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  };
+  if(!types[extension])return toast('CV yalnızca PDF, DOC veya DOCX biçiminde olmalı.');
+  try{
+    const {data:sessionData,error:sessionError}=await SB.auth.getSession();
+    if(sessionError)throw sessionError;
+    let user=sessionData.session&&sessionData.session.user;
+    if(user&&String(user.email||'').toLowerCase()!==email)return toast('Oturum açık olan hesap ile başvuru e-postası aynı olmalı.');
+    if(!user){
+      const {data:loginData,error:loginError}=await SB.auth.signInWithPassword({email,password});
+      if(!loginError)user=loginData.user;
+      else if(loginError.code==='email_not_confirmed')return toast('Önce e-posta adresini doğrula, sonra başvuruyu tekrar gönder.');
+      else{
+        if(loginError.code!=='invalid_credentials')return toast(sbMsg(loginError));
+        const {data:signupData,error:signupError}=await SB.auth.signUp({email,password});
+        if(signupError)return toast(/already registered|already exists/i.test(signupError.message)
+          ?'Bu e-posta ile hesap zaten var. Mevcut hesabın parolasıyla giriş yap veya parolanı sıfırla.'
+          :sbMsg(signupError));
+        if(!signupData.session)return toast('E-posta doğrulaması gerekebilir ya da bu adresle hesap zaten vardır. E-postanı doğrula ve doğru parolayla formu tekrar gönder.');
+        user=signupData.user;
+      }
+    }
+    if(!user)return toast('Başvuru hesabı oluşturulamadı. E-posta ve parolayı kontrol et.');
+    const {data:existing,error:existingError}=await SB.from('moderator_applications')
+      .select('id').eq('user_id',user.id).eq('status','pending').maybeSingle();
+    if(existingError)throw existingError;
+    if(existing)return toast('Bu hesap için bekleyen bir moderatör başvurusu zaten var.');
+    const path=`${user.id}/${crypto.randomUUID()}.${extension}`;
+    const {error:uploadError}=await SB.storage.from('moderator-cvs').upload(path,file,{contentType:types[extension],upsert:false});
+    if(uploadError)throw uploadError;
+    const {error:insertError}=await SB.from('moderator_applications').insert({
+      user_id:user.id,email,summary,cv_path:path
+    });
+    if(insertError){
+      const {error:cleanupError}=await SB.storage.from('moderator-cvs').remove([path]);
+      if(cleanupError)throw new Error(`${insertError.message}; CV temizlenemedi: ${cleanupError.message}`);
+      throw insertError;
+    }
+    const {error:signOutError}=await SB.auth.signOut();
+    if(signOutError)throw signOutError;
+    $('#map').value='';
+    $('#macv').value='';
+    $('#masummary').value='';
+    toast('Başvurun iletildi. Mevcut moderatörler inceleyecek.');
+  }catch(e){toast(sbMsg(e))}
+}
 function viewWait(){const me=S.me;
   if(me.status==='reddedildi')return `<h2>Kayıt isteğin onaylanmadı</h2><div class="panel"><p>Moderatör kayıt isteğini onaylamadı. Farklı bir takma adla yeniden deneyebilirsin.</p></div>`;
   return `<h2>Kayıt isteğin alındı</h2><div class="panel"><p>Moderatör onayından sonra içeriklere erişebileceksin.</p><p class="muted">Bildirilen bilgiler: ${esc(me.nick)}, ${me.age} yaş, ${esc(me.grade)}.${me.age<18?' 18 yaş altındasın: hesabın gizli ve takma adlı çalışır; üretici rütbesi için ayrıca veli onayı gerekir.':''}</p>${SB?'<button class="ghost" data-act="refresh">Durumu yenile</button>':'<p class="muted">Demo için çıkış yapıp moderatör olarak giriş yaparak isteği onaylayabilirsin.</p>'}</div>`}
@@ -379,7 +469,7 @@ function viewContent(id){
   if(flow.stage==='pre') return head+`<div class="panel"><h3>Ön test</h3>${qHtml(c,preIdx(c),'p')}<button data-go="content" id="sub">Ön testi bitir</button></div>`;
   if(flow.stage==='content'){
     let body;
-    if(c.type==='video'){const n=c.body.length;body=`${c.file?`<video controls src="${c.file}" style="width:100%;border-radius:10px;margin-bottom:10px"></video>`:''}<div class="slide" aria-live="polite">${esc(c.body[flow.slide])}</div>
+    if(c.type==='video'){const n=c.body.length;body=`${c.file?`<video controls src="${c.file}" style="width:100%;border-radius:10px;margin-bottom:10px"></video>`:''}${c.youtubeId&&/^[A-Za-z0-9_-]{11}$/.test(c.youtubeId)?`<iframe src="https://www.youtube-nocookie.com/embed/${c.youtubeId}" title="${esc(c.title)}" style="width:100%;aspect-ratio:16/9;border:0;border-radius:10px;margin-bottom:10px" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`:''}<div class="slide" aria-live="polite">${esc(c.body[flow.slide])}</div>
       <div class="bar" style="margin:10px 0"><i style="width:${(flow.slide+1)/n*100}%"></i></div>
       <div class="row"><button class="ghost" data-slide="-1" ${flow.slide===0?'disabled':''}>Önceki</button><span class="muted">${flow.slide+1} / ${n}</span><button class="ghost" data-slide="1" ${flow.slide===n-1?'disabled':''}>Sonraki</button>${flow.slide===n-1?'<button data-go="post">Son teste geç</button>':''}</div>
       ${c.sample?'<p class="muted" style="margin-top:10px">Örnek videolar yazılı altyazı akışı olarak sunulur. Üretici kendi videosunu da ekleyebilir.</p>':''}`}
@@ -425,7 +515,7 @@ async function flowAction(act){
 const counted2=c=>c.author!==S.me.nick&&c.status==='onaylı';
 
 /* ---------- İçerik üret ---------- */
-let cType='video',draft={title:'',cat:'ders',summary:'',body:'',qs:Array.from({length:MIN_Q},()=>({q:'',o:['','',''],a:0}))},pendingFile=null;
+let cType='video',draft={title:'',cat:'ders',summary:'',body:'',youtubeUrl:'',qs:Array.from({length:MIN_Q},()=>({q:'',o:['','',''],a:0}))},pendingFile=null;
 function viewUret(){
   if(blocked()) return lockHtml();
   if(!isCreator()) return `<h2>İçerik üret</h2><div class="panel"><p>İçerik üretmek için içerik üretici rütbesi gerekir. Başvuruda aydınlatma metni, açık rıza ve (18 yaş altı için) veli onayı alınır.</p><a class="btn" href="#rutbe" style="text-decoration:none;display:inline-block">Başvuruya git</a></div>`;
@@ -435,6 +525,7 @@ function viewUret(){
   <label for="cat">Kategori</label><select id="cat">${Object.entries(CATS).map(([k,t])=>`<option value="${k}" ${d.cat===k?'selected':''}>${t}</option>`).join('')}</select>
   <label for="sm">Kısa özet</label><input id="sm" maxlength="140" value="${esc(d.summary)}">
   <label for="bd">${cType==='video'?'Anlatım adımları (her satır bir adım)':cType==='blog'?'Yazı (paragrafları boş satırla ayır)':'Çözüm anlatımı'}</label><textarea id="bd">${esc(d.body)}</textarea>
+  ${cType==='video'?`<label for="yt">YouTube video bağlantısı (isteğe bağlı)</label><input id="yt" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=..." value="${esc(d.youtubeUrl||'')}"><p class="muted">YouTube bağlantısı içerik sayfasında gizlilik geliştirilmiş oynatıcıyla gösterilir.</p>`:''}
   ${cType==='video'&&!SB?`<label for="vf">İsteğe bağlı video dosyası (yalnızca bu oturumda oynatılır)</label><input id="vf" type="file" accept="video/*">`:''}
   <h3 style="margin-top:18px">Soru havuzu (en az ${MIN_Q}, çift sayıda)</h3>
   <p class="muted">Sorular dönüşümlü bölünür: 1, 3, 5. sorular ön test; 2, 4, 6. sorular son test olur. Öğrenme kazancı bu iki testin farkıyla ölçüldüğü için sorular aynı konuyu aynı zorlukta yoklamalı. Daha çok soru, daha güvenilir ölçüm demektir.</p>
@@ -447,19 +538,21 @@ function viewUret(){
   <label class="opt"><input type="checkbox" id="d2"> <span>İçerikte başkasının kişisel verisi, fotoğrafı veya sesi yok (ya da izni var).</span></label>
   <p><button data-act="submit" style="margin-top:12px">Moderasyona gönder</button></p></div>`;
 }
-function syncDraft(){if(!$('#t'))return;draft.title=$('#t').value;draft.cat=$('#cat').value;draft.summary=$('#sm').value;draft.body=$('#bd').value;
+function syncDraft(){if(!$('#t'))return;draft.title=$('#t').value;draft.cat=$('#cat').value;draft.summary=$('#sm').value;draft.body=$('#bd').value;draft.youtubeUrl=$('#yt')?$('#yt').value.trim():'';
   document.querySelectorAll('[data-q]').forEach(el=>{const q=draft.qs[+el.dataset.q],k=el.dataset.k;if(k==='q')q.q=el.value;else if(k==='a')q.a=+el.value;else q.o[+k[1]]=el.value})}
 async function submitContent(){
   syncDraft();const d=draft;
   if(d.title.trim().length<4||d.summary.trim().length<4||!d.body.trim())return toast('Başlık, özet ve içerik alanlarını doldur.');
   if(d.qs.some(q=>!q.q.trim()||q.o.some(o=>!o.trim())))return toast('Tüm soruları ve seçenekleri doldur.');
   if(!$('#d1').checked||!$('#d2').checked)return toast('Beyanları onayla.');
+  const youtubeId=cType==='video'&&d.youtubeUrl?youtubeVideoId(d.youtubeUrl):null;
+  if(cType==='video'&&d.youtubeUrl&&!youtubeId)return toast('Geçerli bir YouTube video bağlantısı gir.');
   const c={id:'u'+Date.now(),type:cType,cat:d.cat,title:d.title.trim(),summary:d.summary.trim(),author:S.me.nick,status:'bekliyor',
-    body:cType==='video'?d.body.split('\n').map(s=>s.trim()).filter(Boolean):d.body.trim(),questions:d.qs.map(q=>({q:q.q.trim(),o:q.o.map(o=>o.trim()),a:q.a})),attempts:[],ratings:[],likes:0};
+    body:cType==='video'?d.body.split('\n').map(s=>s.trim()).filter(Boolean):d.body.trim(),youtubeId,questions:d.qs.map(q=>({q:q.q.trim(),o:q.o.map(o=>o.trim()),a:q.a})),attempts:[],ratings:[],likes:0};
   if(cType==='video'&&!c.body.length)return toast('En az bir anlatım adımı yaz.');
-  if(SB){const {error}=await SB.from('contents').insert({author_id:S.me.id,type:c.type,cat:c.cat,title:c.title,summary:c.summary,body:c.body,questions:c.questions});if(error)return toast(sbMsg(error));await refresh()}
+  if(SB){const {error}=await SB.from('contents').insert({author_id:S.me.id,type:c.type,cat:c.cat,title:c.title,summary:c.summary,body:c.body,youtube_video_id:c.youtubeId,questions:c.questions});if(error)return toast(sbMsg(error));await refresh()}
   else{const f=$('#vf')&&$('#vf').files[0];if(f){c.file=URL.createObjectURL(f)}S.contents.push(c);save()}
-  draft={title:'',cat:'ders',summary:'',body:'',qs:Array.from({length:MIN_Q},()=>({q:'',o:['','',''],a:0}))};
+  draft={title:'',cat:'ders',summary:'',body:'',youtubeUrl:'',qs:Array.from({length:MIN_Q},()=>({q:'',o:['','',''],a:0}))};
   toast('Gönderildi. Moderasyon onayından sonra yayınlanır.');location.hash='#kesfet';
 }
 
@@ -521,7 +614,14 @@ const CST={yok:'Başvuru yok',veli:'Veli onayı bekleniyor',incelemede:'İncelem
 function viewMod(){
   const acc=S.students.filter(x=>x.status==='bekliyor'), cre=S.students.filter(x=>x.status==='onaylı'&&['veli','incelemede'].includes(x.creator.status)), p=S.contents.filter(c=>c.status==='bekliyor');
   const logs=x=>`<details><summary class="muted">Onay kayıtları</summary><ul class="clean muted">${(x.creator.log||[]).map(l=>`<li>${esc(l)}</li>`).join('')}</ul></details>`;
-  return `<h2>Moderasyon</h2><p class="muted">Bekleyen: ${acc.length} hesap isteği · ${cre.length} üretici başvurusu · ${p.length} içerik</p>
+  return `<h2>Moderasyon</h2><p class="muted">Bekleyen: ${moderatorApps.length} moderatör başvurusu · ${acc.length} hesap isteği · ${cre.length} üretici başvurusu · ${p.length} içerik</p>
+  <div class="panel"><h3>Moderatör başvuruları</h3>${moderatorApps.length?moderatorApps.map(a=>`<div class="qb">
+    <strong>${esc(a.email)}</strong><span class="muted"> · ${esc(trDate(a.created_at))}</span>
+    <p>${esc(a.summary)}</p>
+    <div class="row"><a class="btn" href="${esc(a.cv_url)}" target="_blank" rel="noopener noreferrer">CV dosyasını görüntüle</a>
+    <button data-modapp="approved" data-id="${esc(a.id)}">Onayla</button>
+    <button class="danger" data-modapp="rejected" data-id="${esc(a.id)}">Reddet</button></div>
+  </div>`).join(''):'<p class="muted">Bekleyen moderatör başvurusu yok.</p>'}</div>
   <div class="panel"><h3>Hesap (giriş) istekleri</h3>${acc.length?`<div class="scroll"><table><tr><th>Takma ad</th><th>Yaş</th><th>Sınıf</th><th>İstek zamanı</th><th></th></tr>${acc.map(x=>`<tr><td>${esc(x.nick)}${x.sample?' <span class="muted">(örnek)</span>':''}</td><td>${x.age}${x.age<18?' <span class="tag amber">18 altı</span>':''}</td><td>${esc(x.grade)}</td><td>${esc(x.reqAt)}</td><td><div class="row"><button data-modacc="ok" data-nick="${esc(x.nick)}">Onayla</button><button class="danger" data-modacc="no" data-nick="${esc(x.nick)}">Reddet</button></div></td></tr>`).join('')}</table></div>`:'<p class="muted">Bekleyen hesap isteği yok.</p>'}</div>
   <div class="panel" style="margin-top:14px"><h3>Üretici rütbesi başvuruları</h3>${cre.length?cre.map(x=>`<div class="qb"><strong>${esc(x.nick)}</strong> · ${x.age} yaş · ${esc(x.grade)} <span class="tag amber">${CST[x.creator.status]}</span>
    ${x.creator.veli?`<p class="muted" style="margin:6px 0">Veli: ${esc(x.creator.veli.ad)} · ${esc(x.creator.veli.iletisim)}</p>`:'<p class="muted" style="margin:6px 0">18 yaş ve üzeri, veli onayı gerekmez.</p>'}${logs(x)}
@@ -593,6 +693,13 @@ document.addEventListener('click',async e=>{
   if(t.dataset.ctype){syncDraft();cType=t.dataset.ctype;render();return}
   if(t.dataset.go){flowAction(t.dataset.go);return}
   if(t.dataset.slide){flow.slide+=+t.dataset.slide;render();return}
+  if(t.dataset.modapp){
+    const status=t.dataset.modapp;
+    const {error}=await SB.rpc('mod_review_application',{p_application:t.dataset.id,p_status:status});
+    if(error)return toast(sbMsg(error));
+    try{await refresh()}catch(err){return toast(sbMsg(err))}
+    render();toast(status==='approved'?'Moderatör başvurusu onaylandı.':'Moderatör başvurusu reddedildi.');return
+  }
   if(t.dataset.modacc){const x=S.students.find(y=>y.nick===t.dataset.nick);const st=t.dataset.modacc==='ok'?'onaylı':'reddedildi';
     if(SB){const {error}=await SB.rpc('mod_set_account',{p_user:x.id,p_status:st});if(error)return toast(sbMsg(error));await refresh()}else{x.status=st;save()}
     render();toast(st==='onaylı'?'Hesap onaylandı.':'Hesap reddedildi.');return}
@@ -607,6 +714,7 @@ document.addEventListener('click',async e=>{
   const a=t.dataset.act;if(!a)return;
   if(a==='addq'){syncDraft();draft.qs.push({q:'',o:['','',''],a:0},{q:'',o:['','',''],a:0});render()}
   else if(a==='submit')submitContent();
+  else if(a==='apply-moderator')submitModeratorApplication();
   else if(a==='apply')applyCreator();
   else if(a==='parent'){S.me.creator.log.push(`Veli onayı alındı (demo) · ${now()}`);S.me.creator.status='incelemede';save();toast('Veli onayı alındı, moderatör incelemesine geçti.');render()}
   else if(a==='revoke'){

@@ -11,6 +11,8 @@ Tek dosya: `akran-atolyesi.html`. Sunucu gerekmez; tarayıcıda açılır, veril
 - Seviyeler: öğrenen (XP) ve üretici (içerik, deneme, puan eşikleri)
 - Üretici başvurusu: aydınlatma metni, ayrı açık rıza, 18 yaş altı için veli onayı, rızayı geri çekme
 - Moderasyon kuyruğu, puan simülasyonu, 2204 eşleme tablosu
+- CV ve başvuru özetiyle moderatör başvurusu; mevcut moderatörlerin onay/red akışı
+- Video içeriklerinde gizlilik geliştirilmiş YouTube oynatıcısı
 
 ## Giriş ve veritabanı
 Öğrenci ve moderatör girişi vardır. Ayar boşsa demo modda çalışır (moderatör: `moderator` / `2204demo`, güvenli değildir). Canlı veritabanı için `KURULUM.md` ve `supabase/schema.sql` dosyalarına bakın.

@@ -8,17 +8,32 @@ create table public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   nick text not null check (nick ~ '^[A-Za-z0-9_.]{3,20}$'),
   email text,
-  age int not null check (age between 15 and 30),          -- 15 yaş altı veritabanı düzeyinde reddedilir
+  age int check (age between 15 and 30),                   -- 15 yaş altı veritabanı düzeyinde reddedilir
   grade text not null default 'Diğer',
   role text not null default 'ogrenci' check (role in ('ogrenci','moderator')),
   status text not null default 'bekliyor' check (status in ('bekliyor','onaylı','reddedildi')),
   creator_status text not null default 'yok' check (creator_status in ('yok','veli','incelemede','aktif','reddedildi')),
   veli_ad text,
   veli_iletisim text,
-  req_at timestamptz not null default now()
+  req_at timestamptz not null default now(),
+  constraint profiles_age_role_check check (age is not null or role = 'moderator')
 );
 create unique index profiles_nick_lower on public.profiles (lower(nick));
 create unique index profiles_email_lower on public.profiles (lower(email)) where email is not null;
+
+create table public.moderator_applications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  email text not null,
+  summary text not null check (char_length(summary) between 50 and 3000),
+  cv_path text not null,
+  status text not null default 'pending' check (status in ('pending','approved','rejected')),
+  reviewed_by uuid references auth.users(id) on delete set null,
+  reviewed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create unique index moderator_applications_one_pending
+on public.moderator_applications(user_id) where status='pending';
 
 create table public.consents (
   id bigint generated always as identity primary key,
@@ -37,6 +52,7 @@ create table public.contents (
   title text not null check (char_length(title) between 4 and 90),
   summary text not null check (char_length(summary) between 4 and 140),
   body jsonb not null,
+  youtube_video_id text check (youtube_video_id is null or youtube_video_id ~ '^[A-Za-z0-9_-]{11}$'),
   questions jsonb not null check (jsonb_typeof(questions)='array' and jsonb_array_length(questions)>=6 and jsonb_array_length(questions)%2=0),
   status text not null default 'bekliyor' check (status in ('bekliyor','onaylı','reddedildi')),
   created_at timestamptz not null default now()
@@ -101,6 +117,7 @@ $$;
 
 -- ========== Satır düzeyinde güvenlik (RLS) ==========
 alter table public.profiles enable row level security;
+alter table public.moderator_applications enable row level security;
 alter table public.consents enable row level security;
 alter table public.contents enable row level security;
 alter table public.attempts enable row level security;
@@ -108,6 +125,17 @@ alter table public.reviews  enable row level security;
 
 create policy profiles_select on public.profiles for select to authenticated
   using (id = auth.uid() or public.is_mod());
+
+create policy moderator_applications_select on public.moderator_applications for select to authenticated
+  using (user_id = auth.uid() or public.is_mod());
+create policy moderator_applications_insert on public.moderator_applications for insert to authenticated
+  with check (
+    user_id = auth.uid()
+    and lower(email) = lower(coalesce(auth.jwt()->>'email',''))
+    and status = 'pending'
+    and cv_path like auth.uid()::text || '/%'
+    and not exists(select 1 from public.moderator_applications a where a.user_id = auth.uid() and a.status = 'pending')
+  );
 
 create policy consents_select on public.consents for select to authenticated
   using (user_id = auth.uid() or public.is_mod());
@@ -220,9 +248,43 @@ begin
          when p_status = 'aktif' then 'Rütbe onaylandı' else 'Başvuru reddedildi' end);
 end $$;
 
+create function public.mod_review_application(p_application uuid, p_status text) returns void
+language plpgsql security definer set search_path = public as $$
+declare app public.moderator_applications;
+begin
+  if not public.is_mod() then raise exception 'yetkisiz'; end if;
+  if p_status not in ('approved','rejected') then raise exception 'geçersiz durum'; end if;
+
+  select * into app from public.moderator_applications
+  where id = p_application and status = 'pending'
+  for update;
+  if app.id is null then raise exception 'başvuru bulunamadı veya daha önce incelendi'; end if;
+
+  if p_status = 'approved' then
+    insert into public.profiles(id, nick, email, age, grade, role, status)
+    values (
+      app.user_id,
+      'mod_' || left(replace(app.user_id::text, '-', ''), 16),
+      lower(app.email),
+      null,
+      'Diğer',
+      'moderator',
+      'onaylı'
+    )
+    on conflict (id) do update
+      set role = 'moderator', status = 'onaylı',
+          email = coalesce(profiles.email, excluded.email);
+  end if;
+
+  update public.moderator_applications
+  set status = p_status, reviewed_by = auth.uid(), reviewed_at = now()
+  where id = app.id;
+end $$;
+
 -- ========== Yetkiler ==========
 revoke all on all tables in schema public from anon, authenticated;
 grant select on public.profiles, public.consents, public.attempts, public.reviews to authenticated;
+grant select, insert on public.moderator_applications to authenticated;
 grant select, insert, update, delete on public.contents to authenticated;
 grant insert on public.attempts, public.reviews to authenticated;
 grant select on public.contents_feed, public.my_xp to authenticated;
@@ -231,7 +293,33 @@ revoke execute on function public.apply_creator(text,text), public.revoke_creato
   public.mod_set_account(uuid,text), public.mod_set_creator(uuid,text) from public, anon;
 grant execute on function public.apply_creator(text,text), public.revoke_creator(),
   public.mod_set_account(uuid,text), public.mod_set_creator(uuid,text) to authenticated;
+revoke execute on function public.mod_review_application(uuid,text) from public, anon;
+grant execute on function public.mod_review_application(uuid,text) to authenticated;
 grant execute on function public.nick_available(text), public.login_email_by_nick(text) to anon, authenticated;
+
+-- ========== Özel CV deposu ==========
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'moderator-cvs',
+  'moderator-cvs',
+  false,
+  5242880,
+  array['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document']
+)
+on conflict (id) do update
+set public = false,
+    file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
+
+create policy moderator_cv_insert_own on storage.objects for insert to authenticated
+  with check (bucket_id = 'moderator-cvs' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy moderator_cv_select_owner_or_mod on storage.objects for select to authenticated
+  using (
+    bucket_id = 'moderator-cvs'
+    and ((storage.foldername(name))[1] = auth.uid()::text or public.is_mod())
+  );
+create policy moderator_cv_delete_own on storage.objects for delete to authenticated
+  using (bucket_id = 'moderator-cvs' and (storage.foldername(name))[1] = auth.uid()::text);
 
 -- ========== İlk moderatör ==========
 -- 1) Authentication > Users > Add user ile e-posta + parola ile bir kullanıcı oluşturun.
