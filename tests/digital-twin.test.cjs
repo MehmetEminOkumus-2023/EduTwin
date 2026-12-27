@@ -24,6 +24,14 @@ test('area levels follow the documented post-test thresholds', () => {
   assert.equal(context.twinAreaLevel(3, 0.8).name, 'Güçlü');
 });
 
+test('learning metadata requires a measurable-length goal and a supported focus', () => {
+  assert.equal(context.validLearningMetadata('x'.repeat(10), 'kavramsal_beceri'), true);
+  assert.equal(context.validLearningMetadata('é'.repeat(240), 'belirtilmedi'), true);
+  assert.equal(context.validLearningMetadata('x'.repeat(9), 'belirtilmedi'), false);
+  assert.equal(context.validLearningMetadata('Birinci derece denklemleri çözer.', 'unknown'), false);
+  assert.equal(context.validLearningMetadata('x'.repeat(241), 'belirtilmedi'), false);
+});
+
 test('each eligible completed course contributes one unique branch', () => {
   const contents = [
     { id: 'a', cat: 'ders', status: 'onaylı', author: 'peer' },

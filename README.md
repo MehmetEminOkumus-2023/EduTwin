@@ -6,7 +6,8 @@ Arayüz: `index.html`. Demo modunda sunucu gerekmez; tarayıcıda açılır ve v
 ## Neler var
 - Keşfet: ders, hobi, sportif aktivite, kişisel gelişim içerikleri (video, blog, test)
 - Öğrenme akışı: 5 soruluk ön test → görsel/video/metin dersi → 5 soruluk son test → akran değerlendirmesi
-- İçerik üret: video (adım adım anlatım + YouTube bağlantısı), blog, test; yeni içeriklerde en az 10 soru
+- İçerik üret: video (adım adım anlatım + YouTube bağlantısı), blog, test; yeni içeriklerde en az 10 soru ve açık öğrenme hedefi
+- Maarif odağı beyanı: içerik üreticisi her yeni eğitim için kavramsal/alan becerisi, okuryazarlık, sosyal-duygusal öğrenme, eğilim veya Erdem-Değer-Eylem odağı seçer
 - Görsel kaynaklar: özgün SVG ders çizimleri ve atıf bilgisiyle HTTPS görsel ekleme
 - Akran yorumları: dersi tamamlayanlar yazar; yorumlar onay kuyruğundan geçer ve bildirilebilir
 - Hobi defteri: anında yayımlanan konu başlıkları, yanıtlar, bildirme ve moderatör denetimi
@@ -22,10 +23,14 @@ Arayüz: `index.html`. Demo modunda sunucu gerekmez; tarayıcıda açılır ve v
 - Video içeriklerinde gizlilik geliştirilmiş YouTube oynatıcısı
 - Akif karakteriyle sunulan yapay zekâ içerik üreticisi EduBot için ayrılmış takma ad ve altı örnek eğitim içeriği
 
+## Maarif modeli ve platform araştırması
+Resmî kaynaklara dayalı kapsam, karşılaştırma, doğrulanabilen farklılaştırıcılar ve araştırma sınırları için [platform ve Maarif araştırması](./ARASTIRMA-MAARIF-PLATFORMLAR.md) dosyasına bakın. Ürün içindeki Maarif odağı etiketleri içerik üreticisinin beyanıdır; resmî kazanım kodu veya MEB onayı değildir.
+
 ## Giriş ve veritabanı
 Öğrenciler e-posta veya takma adla giriş yapabilir. Kayıtta 18 yaş altı için veli e-postası alınmaz; hesaplar moderatör onayını bekler. Ayar boşsa demo modda çalışır (moderatör: `moderator` / `2204demo`, güvenli değildir). Canlı kurulum ve EduBot içeriklerini eklemek için `KURULUM.md` dosyasına bakın.
 
 ## Bilinen sınırlar (2204 raporunda açıkça yazın)
+- Maarif odağı içerik üreticisinin beyanıdır; resmî müfredat kazanım kodu, MEB onayı veya modelle tam uyum kanıtı değildir. Eski içeriklerde hedef/odak boş olabilir; bu içeriklerin test sonuçları hedef bazında yorumlanamaz.
 - Gerçek kimlik/e-Devlet yaş doğrulaması yoktur; yaş beyanının doğruluğu doğrulanmaz.
 - Örnek içerikler ve puanlar uydurmadır; simülasyon sentetik veridir.
 - EduBot giriş yapabilen bir Auth hesabı değil, takma adı rezerve edilmiş ve açıkça yapay zekâ olarak etiketlenen sistem yazarıdır. Akif, botun kurgusal anlatıcı karakteridir. Ders slaytları yapay zekâ tarafından hazırlanmıştır; fotosentez dersindeki İngilizce CrashCourse videosu yalnızca tamamlayıcı, harici YouTube kaynağıdır.

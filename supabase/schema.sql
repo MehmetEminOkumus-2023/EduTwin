@@ -77,8 +77,19 @@ create table public.contents (
   image_url text,
   image_alt text,
   image_credit text,
+  learning_outcome text,
+  framework_focus text,
   questions jsonb not null check (jsonb_typeof(questions)='array' and jsonb_array_length(questions)>=6 and jsonb_array_length(questions)%2=0),
   status text not null default 'bekliyor' check (status in ('bekliyor','onaylı','reddedildi')),
+  constraint contents_learning_metadata_check check (
+    (learning_outcome is null and framework_focus is null)
+    or (
+      learning_outcome is not null
+      and char_length(btrim(learning_outcome)) between 10 and 240
+      and framework_focus is not null
+      and framework_focus in ('kavramsal_beceri','alan_becerisi','okuryazarlik','sosyal_duygusal','egilim','erdem_deger_eylem','belirtilmedi')
+    )
+  ),
   created_at timestamptz not null default now()
 );
 create unique index contents_edubot_title_unique
@@ -673,7 +684,8 @@ select c.id, c.type, c.cat, c.title, c.summary, c.body, c.questions, c.status, c
        c.author_id, coalesce(c.author_display_name, p.nick) as author_nick,
        coalesce(a.n_all, 0) as n_all, coalesce(a.n, 0) as n, coalesce(a.mean_g, 0) as mean_g,
        coalesce(r.m, 0) as m, coalesce(r.mean_r, 0) as mean_r,
-       c.youtube_video_id, c.image_url, c.image_alt, c.image_credit
+       c.youtube_video_id, c.image_url, c.image_alt, c.image_credit,
+       c.learning_outcome, c.framework_focus
 from public.contents c
 join public.profiles p on p.id = c.author_id
 left join (

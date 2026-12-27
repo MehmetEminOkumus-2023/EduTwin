@@ -130,6 +130,11 @@ ul.clean{padding-left:18px;margin:6px 0}
 document.documentElement.lang='tr';
 //<PURE>
 const K_G=8, PRIOR_G=0.3, K_R=4, PRIOR_R=3, MIN_Q=10;
+const FRAMEWORK_FOCUS_CODES=['kavramsal_beceri','alan_becerisi','okuryazarlik','sosyal_duygusal','egilim','erdem_deger_eylem','belirtilmedi'];
+function validLearningMetadata(outcome,focus){
+  const length=typeof outcome==='string'?Array.from(outcome.trim()).length:0;
+  return length>=10&&length<=240&&FRAMEWORK_FOCUS_CODES.includes(focus);
+}
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
 function hake(pre,post){ if(pre>=1) return null; return clamp((post-pre)/(1-pre),-1,1); }
@@ -181,6 +186,15 @@ function simulate(seed,N){
 
 const CATS={ders:'Ders',hobi:'Hobi',spor:'Sportif aktivite',kisisel:'Kişisel gelişim'};
 const TYPES={video:'Video',blog:'Blog',test:'Test'};
+const FRAMEWORK_FOCUSES={
+  kavramsal_beceri:'Kavramsal beceri',
+  alan_becerisi:'Alan becerisi',
+  okuryazarlik:'Okuryazarlık becerisi',
+  sosyal_duygusal:'Sosyal-duygusal öğrenme',
+  egilim:'Eğilim',
+  erdem_deger_eylem:'Erdem-Değer-Eylem',
+  belirtilmedi:'Maarif bileşeni belirtilmedi'
+};
 const KEY='akran-atolyesi-v2';
 let moderatorApps=[];
 let activeComments=[],commentsLoadedFor=null,commentsLoadingFor=null;
@@ -424,7 +438,7 @@ async function refresh(){
   const res=await Promise.all(q);
   const bad=res.find(r=>r.error);if(bad)throw bad.error;
   const cons=res[1].data||[];
-  S.contents=(res[0].data||[]).map(r=>({id:r.id,type:r.type,cat:r.cat,title:r.title,summary:r.summary,body:r.body,youtubeId:r.youtube_video_id||null,imageUrl:r.image_url||null,imageAlt:r.image_alt||'',imageCredit:r.image_credit||'',questions:r.questions,status:r.status,author:r.author_nick,attempts:[],ratings:[],
+  S.contents=(res[0].data||[]).map(r=>({id:r.id,type:r.type,cat:r.cat,title:r.title,summary:r.summary,body:r.body,youtubeId:r.youtube_video_id||null,imageUrl:r.image_url||null,imageAlt:r.image_alt||'',imageCredit:r.image_credit||'',learningOutcome:r.learning_outcome||null,frameworkFocus:r.framework_focus||null,questions:r.questions,status:r.status,author:r.author_nick,attempts:[],ratings:[],
     stats:{nAll:+r.n_all,n:+r.n,meanG:+r.mean_g,m:+r.m,meanR:+r.mean_r}}));
   if(prof.role==='moderator'){
     S.session={role:'moderator'};
@@ -636,7 +650,10 @@ function viewContent(id){
   if(!flow||flow.id!==id) flow={id,stage:done?'bitti':'giris',slide:0,pre:null,post:null,res:done||null};
   const image=safeImageUrl(c.imageUrl);
   const visual=image?`<figure class="lesson-visual"><img src="${esc(image)}" alt="${esc(c.imageAlt||c.title)}" loading="lazy"><figcaption>${esc(c.imageCredit||'Eğitim görseli')}</figcaption></figure>`:'';
-  const head=`<p><a href="#kesfet">← Keşfet</a></p><div><span class="tag">${TYPES[c.type]}</span><span class="tag">${CATS[c.cat]}</span></div><h2 style="margin-top:8px">${esc(c.title)}</h2><p class="muted">${c.author==='EduBot'?'EduBot · Akif karakterli yapay zekâ içerik üreticisi':`${esc(c.author)} tarafından hazırlandı`}${c.sample?' · örnek içerik':''}</p>${visual}`;
+  const goal=c.learningOutcome
+    ?`<div class="panel"><h3>Bu eğitimin öğrenme hedefi</h3><p>${esc(c.learningOutcome)}</p><span class="tag">${esc(FRAMEWORK_FOCUSES[c.frameworkFocus]||'Maarif bileşeni belirtilmedi')}</span><p class="note">Maarif odağı içerik üreticisinin beyanıdır; resmî program kazanımı veya MEB onayı anlamına gelmez.</p></div>`
+    :'<div class="panel"><p class="note">Bu içerikte açık bir öğrenme hedefi belirtilmemiştir. Test sonuçları hedef bazında yorumlanamaz.</p></div>';
+  const head=`<p><a href="#kesfet">← Keşfet</a></p><div><span class="tag">${TYPES[c.type]}</span><span class="tag">${CATS[c.cat]}</span></div><h2 style="margin-top:8px">${esc(c.title)}</h2><p class="muted">${c.author==='EduBot'?'EduBot · Akif karakterli yapay zekâ içerik üreticisi':`${esc(c.author)} tarafından hazırlandı`}${c.sample?' · örnek içerik':''}</p>${visual}${goal}`;
   if(flow.stage==='giris') return head+`<div class="panel"><p>${esc(c.summary)}</p><p class="muted">Akış: ön test (${preIdx(c).length} soru), içerik, son test (${postIdx(c).length} soru). Ön ve son testteki sorular farklıdır, böylece aynı soruyu ezberlemezsin. Fark, üreticinin öğrenme etkisini oluşturur.</p>
    ${own?'<p class="note">Bu senin içeriğin. Kendi içeriğindeki denemeler üretici puanına katılmaz.</p>':''}
    ${c.status!=='onaylı'?'<p class="note">Bu içerik moderasyon onayı bekliyor, denemeler puana katılmaz.</p>':''}
@@ -698,7 +715,7 @@ async function flowAction(act){
 const counted2=c=>c.author!==S.me.nick&&c.status==='onaylı';
 
 /* ---------- İçerik üret ---------- */
-let cType='video',draft={title:'',cat:'ders',summary:'',body:'',youtubeUrl:'',imageUrl:'',imageAlt:'',imageCredit:'',qs:Array.from({length:MIN_Q},()=>({q:'',o:['','',''],a:0}))},pendingFile=null;
+let cType='video',draft={title:'',cat:'ders',summary:'',body:'',learningOutcome:'',frameworkFocus:'',youtubeUrl:'',imageUrl:'',imageAlt:'',imageCredit:'',qs:Array.from({length:MIN_Q},()=>({q:'',o:['','',''],a:0}))},pendingFile=null;
 function viewUret(){
   if(blocked()) return lockHtml();
   if(!isCreator()) return `<h2>İçerik üret</h2><div class="panel"><p>İçerik üretmek için içerik üretici rütbesi gerekir. Başvuruda aydınlatma metni, açık rıza ve (18 yaş altı için) veli onayı alınır.</p><a class="btn" href="#rutbe" style="text-decoration:none;display:inline-block">Başvuruya git</a></div>`;
@@ -707,6 +724,10 @@ function viewUret(){
   <div class="panel"><label for="t">Başlık</label><input id="t" maxlength="90" value="${esc(d.title)}">
   <label for="cat">Kategori</label><select id="cat">${Object.entries(CATS).map(([k,t])=>`<option value="${k}" ${d.cat===k?'selected':''}>${t}</option>`).join('')}</select>
   <label for="sm">Kısa özet</label><input id="sm" maxlength="140" value="${esc(d.summary)}">
+  <label for="lo">Öğrenme hedefi (bu eğitim sonunda öğrenci ne yapabilecek?)</label><textarea id="lo" maxlength="240">${esc(d.learningOutcome)}</textarea>
+  <p class="muted">Gözlenebilir bir eylemle yaz (ör. “... çözer”, “... karşılaştırır”). 10–240 karakter.</p>
+  <label for="ff">Türkiye Yüzyılı Maarif Modeli odağı</label><select id="ff"><option value="">Bir odak seç</option>${Object.entries(FRAMEWORK_FOCUSES).map(([k,t])=>`<option value="${k}" ${d.frameworkFocus===k?'selected':''}>${t}</option>`).join('')}</select>
+  <p class="muted">Bu, içerik üreticisinin beyanıdır; resmî müfredat kodu veya MEB onayı değildir. İlişki kurulamıyorsa “Maarif bileşeni belirtilmedi” seç.</p>
   <label for="bd">${cType==='video'?'Anlatım adımları (her satır bir adım)':cType==='blog'?'Yazı (paragrafları boş satırla ayır)':'Çözüm anlatımı'}</label><textarea id="bd">${esc(d.body)}</textarea>
   ${cType==='video'?`<label for="yt">YouTube video bağlantısı (isteğe bağlı)</label><input id="yt" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=..." value="${esc(d.youtubeUrl||'')}"><p class="muted">YouTube bağlantısı içerik sayfasında gizlilik geliştirilmiş oynatıcıyla gösterilir.</p>`:''}
   <details style="margin-top:12px"><summary>Görsel kaynak ekle (isteğe bağlı)</summary>
@@ -716,7 +737,7 @@ function viewUret(){
   </details>
   ${cType==='video'&&!SB?`<label for="vf">İsteğe bağlı video dosyası (yalnızca bu oturumda oynatılır)</label><input id="vf" type="file" accept="video/*">`:''}
   <h3 style="margin-top:18px">Soru havuzu (en az ${MIN_Q}, çift sayıda)</h3>
-  <p class="muted">Yeni içeriklerde en az 10 soru önerilir: 5 soru ön testte, kalan 5 soru son testte kullanılır. Sorular farklı ama aynı kazanım ve benzer zorlukta olmalı; doğru seçeneklerin yerlerini de çeşitlendir.</p>
+  <p class="muted">Yeni içeriklerde en az 10 soru önerilir: 5 soru ön testte, kalan 5 soru son testte kullanılır. Sorular farklı ama yukarıdaki öğrenme hedefini benzer zorlukta ölçmeli; doğru seçeneklerin yerlerini de çeşitlendir.</p>
   <div id="qs">${d.qs.map((q,i)=>`<div class="qb"><strong>Soru ${i+1}</strong> <span class="muted">(${i%2===0?'ön test':'son test'})</span>
     <input data-q="${i}" data-k="q" placeholder="Soru metni" value="${esc(q.q)}" aria-label="Soru ${i+1}">
     ${q.o.map((o,k)=>`<input data-q="${i}" data-k="o${k}" placeholder="${k===0?'Seçenek A':k===1?'Seçenek B':'Seçenek C'}" value="${esc(o)}" aria-label="Soru ${i+1} seçenek ${k+1}">`).join('')}
@@ -726,12 +747,13 @@ function viewUret(){
   <label class="opt"><input type="checkbox" id="d2"> <span>İçerikte başkasının kişisel verisi, fotoğrafı veya sesi yok (ya da izni var).</span></label>
   <p><button data-act="submit" style="margin-top:12px">Moderasyona gönder</button></p></div>`;
 }
-function syncDraft(){if(!$('#t'))return;draft.title=$('#t').value;draft.cat=$('#cat').value;draft.summary=$('#sm').value;draft.body=$('#bd').value;draft.youtubeUrl=$('#yt')?$('#yt').value.trim():'';
+function syncDraft(){if(!$('#t'))return;draft.title=$('#t').value;draft.cat=$('#cat').value;draft.summary=$('#sm').value;draft.body=$('#bd').value;draft.learningOutcome=$('#lo').value;draft.frameworkFocus=$('#ff').value;draft.youtubeUrl=$('#yt')?$('#yt').value.trim():'';
   draft.imageUrl=$('#img')?$('#img').value.trim():'';draft.imageAlt=$('#ialt')?$('#ialt').value.trim():'';draft.imageCredit=$('#icredit')?$('#icredit').value.trim():'';
   document.querySelectorAll('[data-q]').forEach(el=>{const q=draft.qs[+el.dataset.q],k=el.dataset.k;if(k==='q')q.q=el.value;else if(k==='a')q.a=+el.value;else q.o[+k[1]]=el.value})}
 async function submitContent(){
   syncDraft();const d=draft;
   if(d.title.trim().length<4||d.summary.trim().length<4||!d.body.trim())return toast('Başlık, özet ve içerik alanlarını doldur.');
+  if(!validLearningMetadata(d.learningOutcome,d.frameworkFocus))return toast('Öğrenme hedefini 10–240 karakterle yaz ve Maarif odağı seç. İlişki kurulamıyorsa “Maarif bileşeni belirtilmedi” seç.');
   if(d.qs.length<MIN_Q||d.qs.length%2)return toast(`En az ${MIN_Q} ve çift sayıda soru gerekli.`);
   if(d.qs.some(q=>!q.q.trim()||q.o.some(o=>!o.trim())))return toast('Tüm soruları ve seçenekleri doldur.');
   if(!$('#d1').checked||!$('#d2').checked)return toast('Beyanları onayla.');
@@ -740,12 +762,12 @@ async function submitContent(){
   const imageUrl=d.imageUrl?safeImageUrl(d.imageUrl):null;
   if(d.imageUrl&&!imageUrl)return toast('Görsel bağlantısı HTTPS olmalı.');
   if(imageUrl&&(!d.imageAlt||!d.imageCredit))return toast('Görsel için açıklama ve kaynak/atıf alanlarını doldur.');
-  const c={id:'u'+Date.now(),type:cType,cat:d.cat,title:d.title.trim(),summary:d.summary.trim(),author:S.me.nick,status:'bekliyor',
+  const c={id:'u'+Date.now(),type:cType,cat:d.cat,title:d.title.trim(),summary:d.summary.trim(),learningOutcome:d.learningOutcome.trim(),frameworkFocus:d.frameworkFocus,author:S.me.nick,status:'bekliyor',
     body:cType==='video'?d.body.split('\n').map(s=>s.trim()).filter(Boolean):d.body.trim(),youtubeId,imageUrl,imageAlt:d.imageAlt,imageCredit:d.imageCredit,questions:d.qs.map(q=>({q:q.q.trim(),o:q.o.map(o=>o.trim()),a:q.a})),attempts:[],ratings:[],likes:0};
   if(cType==='video'&&!c.body.length)return toast('En az bir anlatım adımı yaz.');
-  if(SB){const {error}=await SB.from('contents').insert({author_id:S.me.id,type:c.type,cat:c.cat,title:c.title,summary:c.summary,body:c.body,youtube_video_id:c.youtubeId,image_url:c.imageUrl,image_alt:c.imageAlt||null,image_credit:c.imageCredit||null,questions:c.questions});if(error)return toast(sbMsg(error));await refresh()}
+  if(SB){const {error}=await SB.from('contents').insert({author_id:S.me.id,type:c.type,cat:c.cat,title:c.title,summary:c.summary,body:c.body,youtube_video_id:c.youtubeId,image_url:c.imageUrl,image_alt:c.imageAlt||null,image_credit:c.imageCredit||null,learning_outcome:c.learningOutcome,framework_focus:c.frameworkFocus,questions:c.questions});if(error)return toast(sbMsg(error));await refresh()}
   else{const f=$('#vf')&&$('#vf').files[0];if(f){c.file=URL.createObjectURL(f)}S.contents.push(c);save()}
-  draft={title:'',cat:'ders',summary:'',body:'',youtubeUrl:'',imageUrl:'',imageAlt:'',imageCredit:'',qs:Array.from({length:MIN_Q},()=>({q:'',o:['','',''],a:0}))};
+  draft={title:'',cat:'ders',summary:'',body:'',learningOutcome:'',frameworkFocus:'',youtubeUrl:'',imageUrl:'',imageAlt:'',imageCredit:'',qs:Array.from({length:MIN_Q},()=>({q:'',o:['','',''],a:0}))};
   toast('Gönderildi. Moderasyon onayından sonra yayınlanır.');location.hash='#kesfet';
 }
 
