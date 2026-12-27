@@ -145,6 +145,16 @@ function scoreDemoAnswers(questions,answers){
   const correctness=questions.map((question,index)=>answers[index]===question.a);
   return {score:correctness.filter(Boolean).length/correctness.length,correctness};
 }
+function validParallelQuestions(questions){
+  if(!Array.isArray(questions)||questions.length<MIN_Q||questions.length%2)return false;
+  const pairs=new Map();
+  for(const question of questions){
+    if(!['A','B'].includes(question.form)||!Number.isInteger(question.pair)||question.pair<1)return false;
+    if(!pairs.has(question.pair))pairs.set(question.pair,[]);
+    pairs.get(question.pair).push(question.form);
+  }
+  return pairs.size>=5&&[...pairs.values()].every(forms=>forms.length===2&&forms.includes('A')&&forms.includes('B'));
+}
 function groupLearningPaths(contents){
   const groups=new Map();
   contents.filter(c=>c.status==='onaylı'&&c.learningPathSlug).forEach(c=>{
@@ -462,7 +472,7 @@ async function refresh(){
   const res=await Promise.all(q);
   const bad=res.find(r=>r.error);if(bad)throw bad.error;
   const cons=res[1].data||[];
-  S.contents=(res[0].data||[]).map(r=>({id:r.id,type:r.type,cat:r.cat,title:r.title,summary:r.summary,body:r.body,youtubeId:r.youtube_video_id||null,imageUrl:r.image_url||null,imageAlt:r.image_alt||'',imageCredit:r.image_credit||'',learningOutcome:r.learning_outcome||null,frameworkFocus:r.framework_focus||null,learningPathSlug:r.learning_path_slug||null,learningPathTitle:r.learning_path_title||null,learningPathSummary:r.learning_path_summary||null,learningPathLevel:r.learning_path_level||null,learningPathOrder:r.learning_path_order?+r.learning_path_order:null,questions:r.questions,status:r.status,author:r.author_nick,attempts:[],ratings:[],
+  S.contents=(res[0].data||[]).map(r=>({id:r.id,type:r.type,cat:r.cat,title:r.title,summary:r.summary,body:r.body,youtubeId:r.youtube_video_id||null,imageUrl:r.image_url||null,imageAlt:r.image_alt||'',imageCredit:r.image_credit||'',learningOutcome:r.learning_outcome||null,frameworkFocus:r.framework_focus||null,learningPathSlug:r.learning_path_slug||null,learningPathTitle:r.learning_path_title||null,learningPathSummary:r.learning_path_summary||null,learningPathLevel:r.learning_path_level||null,learningPathOrder:r.learning_path_order?+r.learning_path_order:null,formsEquivalent:Boolean(r.forms_equivalent),questions:r.questions,status:r.status,author:r.author_nick,attempts:[],ratings:[],
     stats:{nAll:+r.n_all,n:+r.n,meanG:+r.mean_g,m:+r.m,meanR:+r.mean_r}}));
   if(prof.role==='moderator'){
     S.session={role:'moderator'};
@@ -843,12 +853,12 @@ function viewUret(){
     <label for="icredit">Kaynak / atıf</label><input id="icredit" maxlength="200" value="${esc(d.imageCredit||'')}"><p class="muted">Yalnızca kullanma iznin olan görselleri ekle; kaynağı ve lisansı belirt. Harici görseller ilgili sunucuya istek gönderir.</p>
   </details>
   ${cType==='video'&&!SB?`<label for="vf">İsteğe bağlı video dosyası (yalnızca bu oturumda oynatılır)</label><input id="vf" type="file" accept="video/*">`:''}
-  <h3 style="margin-top:18px">Soru havuzu (en az ${MIN_Q}, çift sayıda)</h3>
-  <p class="muted">Yeni içeriklerde en az 10 soru önerilir: 5 soru ön testte, kalan 5 soru son testte kullanılır. Sorular farklı ama yukarıdaki öğrenme hedefini benzer zorlukta ölçmeli; doğru seçeneklerin yerlerini de çeşitlendir.</p>
-  <div id="qs">${d.qs.map((q,i)=>`<div class="qb"><strong>Soru ${i+1}</strong> <span class="muted">(${i%2===0?'ön test':'son test'})</span>
-    <input data-q="${i}" data-k="q" placeholder="Soru metni" value="${esc(q.q)}" aria-label="Soru ${i+1}">
-    ${q.o.map((o,k)=>`<input data-q="${i}" data-k="o${k}" placeholder="${k===0?'Seçenek A':k===1?'Seçenek B':'Seçenek C'}" value="${esc(o)}" aria-label="Soru ${i+1} seçenek ${k+1}">`).join('')}
-    <select data-q="${i}" data-k="a" aria-label="Soru ${i+1} doğru seçenek">${['A','B','C'].map((l,k)=>`<option value="${k}" ${q.a===k?'selected':''}>Doğru: ${l}</option>`).join('')}</select></div>`).join('')}</div>
+  <h3 style="margin-top:18px">Denk A/B soru formları (en az ${MIN_Q} soru)</h3>
+  <p class="muted">Her kavram veya öğrenme hedefi için bir A sorusu ve farklı ifadeli, benzer zorlukta bir B paralel sorusu yaz. En az 5 çift gerekir (her formda en az 5 soru); öğrenciye bu formlardan biri atanır. Doğru seçenekleri çeşitlendir.</p>
+  <div id="qs">${Array.from({length:Math.ceil(d.qs.length/2)},(_,pair)=>`<div class="qb"><strong>Soru ${pair+1}A / Soru ${pair+1}B — aynı kavram/hedef</strong>${d.qs.slice(pair*2,pair*2+2).map((q,formIndex)=>{const i=pair*2+formIndex,form=i%2===0?'A':'B';return `<div class="panel"><strong>Form ${form} · Soru ${pair+1}${form}</strong>
+    <input data-q="${i}" data-k="q" placeholder="Form ${form} soru metni" value="${esc(q.q)}" aria-label="Soru ${pair+1}${form}">
+    ${q.o.map((o,k)=>`<input data-q="${i}" data-k="o${k}" placeholder="${k===0?'Seçenek A':k===1?'Seçenek B':'Seçenek C'}" value="${esc(o)}" aria-label="Soru ${pair+1}${form} seçenek ${k+1}">`).join('')}
+    <select data-q="${i}" data-k="a" aria-label="Soru ${pair+1}${form} doğru seçenek">${['A','B','C'].map((l,k)=>`<option value="${k}" ${q.a===k?'selected':''}>Doğru: ${l}</option>`).join('')}</select></div>`}).join('')}</div>`).join('')}</div>
   <div class="row"><button class="ghost" data-act="addq">İki soru daha ekle</button></div>
   <label class="opt"><input type="checkbox" id="d1"> <span>İçerik bana aittir; kaynak gösterilmesi gereken yerlerde kaynağı belirttim ve telif ihlali yok.</span></label>
   <label class="opt"><input type="checkbox" id="d2"> <span>İçerikte başkasının kişisel verisi, fotoğrafı veya sesi yok (ya da izni var).</span></label>
@@ -869,8 +879,10 @@ async function submitContent(){
   const imageUrl=d.imageUrl?safeImageUrl(d.imageUrl):null;
   if(d.imageUrl&&!imageUrl)return toast('Görsel bağlantısı HTTPS olmalı.');
   if(imageUrl&&(!d.imageAlt||!d.imageCredit))return toast('Görsel için açıklama ve kaynak/atıf alanlarını doldur.');
+  const questions=d.qs.map((q,i)=>({q:q.q.trim(),o:q.o.map(o=>o.trim()),a:q.a,form:i%2===0?'A':'B',pair:Math.floor(i/2)+1}));
+  if(!validParallelQuestions(questions))return toast('Her öğrenme hedefi için bir A/B soru çifti yaz; her formda en az 5 soru olmalı.');
   const c={id:'u'+Date.now(),type:cType,cat:d.cat,title:d.title.trim(),summary:d.summary.trim(),learningOutcome:d.learningOutcome.trim(),frameworkFocus:d.frameworkFocus,author:S.me.nick,status:'bekliyor',
-    body:cType==='video'?d.body.split('\n').map(s=>s.trim()).filter(Boolean):d.body.trim(),youtubeId,imageUrl,imageAlt:d.imageAlt,imageCredit:d.imageCredit,questions:d.qs.map(q=>({q:q.q.trim(),o:q.o.map(o=>o.trim()),a:q.a})),attempts:[],ratings:[],likes:0};
+    body:cType==='video'?d.body.split('\n').map(s=>s.trim()).filter(Boolean):d.body.trim(),youtubeId,imageUrl,imageAlt:d.imageAlt,imageCredit:d.imageCredit,questions,formsEquivalent:false,attempts:[],ratings:[],likes:0};
   if(cType==='video'&&!c.body.length)return toast('En az bir anlatım adımı yaz.');
   if(SB){const {error}=await SB.from('contents').insert({author_id:S.me.id,type:c.type,cat:c.cat,title:c.title,summary:c.summary,body:c.body,youtube_video_id:c.youtubeId,image_url:c.imageUrl,image_alt:c.imageAlt||null,image_credit:c.imageCredit||null,learning_outcome:c.learningOutcome,framework_focus:c.frameworkFocus,questions:c.questions});if(error)return toast(sbMsg(error));await refresh()}
   else{const f=$('#vf')&&$('#vf').files[0];if(f){c.file=URL.createObjectURL(f)}S.contents.push(c);save()}
@@ -1000,6 +1012,7 @@ function viewMod(){
   <div class="panel" style="margin-top:14px"><h3>İçerik onayları</h3><p class="muted">Ölçüt: yaşa uygunluk, doğruluk, telif, kişisel veri, soruların kalitesi.</p>${p.length?p.map(c=>`<div class="qb"><div><span class="tag">${TYPES[c.type]}</span><span class="tag">${CATS[c.cat]}</span></div><h3 style="margin-top:6px">${esc(c.title)}</h3><p class="muted">${esc(c.author)} · ${c.questions.length} soru</p>
   <p>${esc(Array.isArray(c.body)?c.body.join(' / '):c.body).slice(0,400)}</p>
   <details><summary class="muted">Soruları ve doğru yanıtları gör</summary><ol class="clean muted">${c.questions.map((q,i)=>{const keys=moderatorAnswerKeys.find(x=>x.content_id===c.id)?.answer_key,answer=Array.isArray(keys)?keys[i]:q.a;return `<li>${esc(q.q)} <em>(Doğru: ${Number.isInteger(answer)?esc(q.o[answer]):'anahtar bulunamadı'})</em></li>`}).join('')}</ol></details>
+  ${isParallelForm(c)?'<label class="opt"><input type="checkbox" data-form-equivalent> <span>A ve B formları eşdeğer mi? (Onaylamak için işaretle)</span></label>':''}
   <div class="row" style="margin-top:8px"><button data-mod="ok" data-id="${c.id}">Onayla</button><button class="danger" data-mod="no" data-id="${c.id}">Reddet</button></div></div>`).join(''):'<p class="muted">Bekleyen içerik yok.</p>'}</div>
   <div class="panel" style="margin-top:14px"><h3>Yorum denetimi</h3><p class="muted">Yorumlar yalnızca onaylandıktan sonra diğer öğrencilere görünür.</p>
     ${pendingComments.length?pendingComments.map(x=>{const c=S.contents.find(y=>y.id===x.content_id||y.id===x.contentId);return `<div class="qb"><strong>${esc(x.author_nick||x.author||'Öğrenci')}</strong> · ${esc(c?c.title:'Eğitim içeriği')}<p>${esc(x.body)}</p><div class="row"><button data-comment-review="approved" data-id="${esc(x.id)}">Yorumu yayınla</button><button class="danger" data-comment-review="rejected" data-id="${esc(x.id)}">Reddet</button></div></div>`}).join(''):'<p class="muted">Bekleyen yorum yok.</p>'}
@@ -1538,9 +1551,10 @@ document.addEventListener('click',async e=>{
     const note=k==='veli'?'Veli onayı kaydedildi (imzalı form)':k==='ok'?'Moderatör onayı, rütbe aktif':'Moderatör reddetti';
     if(SB){const {error}=await SB.rpc('mod_set_creator',{p_user:x.id,p_status:st});if(error)return toast(sbMsg(error));await refresh()}else{x.creator.status=st;x.creator.log.push(`${note} · ${now()}`);save()}
     render();toast(k==='veli'?'Veli onayı kaydedildi.':k==='ok'?'Üretici rütbesi verildi.':'Başvuru reddedildi.');return}
-  if(t.dataset.mod){const c=S.contents.find(x=>x.id===t.dataset.id);const ok=t.dataset.mod==='ok';
-    if(SB){const {error}=await SB.from('contents').update({status:ok?'onaylı':'reddedildi'}).eq('id',c.id);if(error)return toast(sbMsg(error));await refresh()}
-    else{if(ok)c.status='onaylı';else S.contents=S.contents.filter(x=>x!==c);save()}
+  if(t.dataset.mod){const c=S.contents.find(x=>x.id===t.dataset.id);const ok=t.dataset.mod==='ok',parallel=isParallelForm(c),equivalent=Boolean(t.closest('.qb').querySelector('[data-form-equivalent]')?.checked);
+    if(ok&&parallel&&!equivalent)return toast('Paralel formları eşdeğer olarak işaretlemeden onaylayamazsın.');
+    if(SB){const {error}=await SB.from('contents').update({status:ok?'onaylı':'reddedildi',forms_equivalent:parallel&&equivalent}).eq('id',c.id);if(error)return toast(sbMsg(error));await refresh()}
+    else{if(ok){c.status='onaylı';c.formsEquivalent=parallel&&equivalent}else S.contents=S.contents.filter(x=>x!==c);save()}
     render();toast(ok?'Onaylandı.':'Reddedildi.');return}
   const a=t.dataset.act;if(!a)return;
   if(a==='addq'){syncDraft();draft.qs.push({q:'',o:['','',''],a:0},{q:'',o:['','',''],a:0});render()}

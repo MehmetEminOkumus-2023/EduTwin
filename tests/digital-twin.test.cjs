@@ -77,3 +77,13 @@ test('demo answer scoring preserves its local-only correct-answer behavior', () 
   assert.deepEqual([...result.correctness], [true, false, true]);
   assert.throws(() => context.scoreDemoAnswers([{ a: 0 }], []), error => error.name === 'RangeError');
 });
+
+test('parallel question forms require five complete A/B pairs', () => {
+  const questions = Array.from({ length: 5 }, (_, index) => [
+    { form: 'A', pair: index + 1 },
+    { form: 'B', pair: index + 1 }
+  ]).flat();
+  assert.equal(context.validParallelQuestions(questions), true);
+  assert.equal(context.validParallelQuestions(questions.slice(1)), false);
+  assert.equal(context.validParallelQuestions(questions.slice(0, 8)), false);
+});

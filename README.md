@@ -8,6 +8,7 @@ Arayüz: `index.html`. Demo modunda sunucu gerekmez; tarayıcıda açılır ve v
 - Kurs kataloğu: seviye etiketli, sıralı dersler ve öğrenciye özel tamamlanma ilerlemesi
 - Öğrenme akışı: 5 soruluk ön test → görsel/video/metin dersi → 5 soruluk son test → akran değerlendirmesi
 - Canlı modda cevap anahtarları ayrı, RLS korumalı tabloda tutulur; öğrenci puanları `submit_test` RPC'sinde hesaplanır. Demo modu yerel puanlamayı korur.
+- Yeni içeriklerde her kavram için A/B paralel soruları kullanılır; her formda en az beş madde bulunur ve moderatör eşdeğerlik onayı verir. Eski içerikler geriye dönük uyumludur.
 - İçerik üret: video (adım adım anlatım + YouTube bağlantısı), blog, test; yeni içeriklerde en az 10 soru ve açık öğrenme hedefi
 - Maarif odağı beyanı: içerik üreticisi her yeni eğitim için kavramsal/alan becerisi, okuryazarlık, sosyal-duygusal öğrenme, eğilim veya Erdem-Değer-Eylem odağı seçer
 - Görsel kaynaklar: özgün SVG ders çizimleri ve atıf bilgisiyle HTTPS görsel ekleme
