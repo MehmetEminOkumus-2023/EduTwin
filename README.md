@@ -10,6 +10,7 @@ Arayüz: `index.html`. Demo modunda sunucu gerekmez; tarayıcıda açılır ve v
 - Canlı modda cevap anahtarları ayrı, RLS korumalı tabloda tutulur; öğrenci puanları `submit_test` RPC'sinde hesaplanır. Demo modu yerel puanlamayı korur.
 - Yeni içeriklerde her kavram için A/B paralel soruları kullanılır; her formda en az beş madde bulunur ve moderatör eşdeğerlik onayı verir. Eski içerikler geriye dönük uyumludur.
 - Jüri ve pilot sürümünde DM ve Hobi defteri kapalıdır; gerekçe: moderasyon kapasitesi ve 5651 kapsamı. Bu özellik bayrakları veritabanındaki tabloları veya kayıtları silmez.
+- Simülasyon, beğeni-kalite ilişkisinin üç senaryosunu ve 50/50, 70/30, 80/20 puan ağırlıklarının sıralamaya etkisini gösterir; sentetik senaryolar gerçek kayıtları değiştirmez.
 - İçerik üret: video (adım adım anlatım + YouTube bağlantısı), blog, test; yeni içeriklerde en az 10 soru ve açık öğrenme hedefi
 - Maarif odağı beyanı: içerik üreticisi her yeni eğitim için kavramsal/alan becerisi, okuryazarlık, sosyal-duygusal öğrenme, eğilim veya Erdem-Değer-Eylem odağı seçer
 - Görsel kaynaklar: özgün SVG ders çizimleri ve atıf bilgisiyle HTTPS görsel ekleme

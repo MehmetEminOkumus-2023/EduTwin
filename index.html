@@ -221,6 +221,79 @@ function simulate(seed,N){
   }
   return {raw:pearson(q,raw),shrunk:pearson(q,sh),likes:pearson(q,likes)};
 }
+function simulateScenarios(seed,N){
+  if(!Number.isInteger(N)||N<3)throw new RangeError('N must be an integer of at least 3');
+  const r=mulberry32(seed),gauss=()=>{let u=0;for(let i=0;i<6;i++)u+=r();return (u-3)/0.7071};
+  const quality=[],raw=[],adjusted=[],noise=[];
+  for(let i=0;i<N;i++){
+    const truth=0.1+0.6*r(),n=Math.max(1,Math.round(Math.exp(r()*Math.log(80)))),gains=[];
+    for(let j=0;j<n;j++)gains.push(clamp(truth+0.35*gauss(),-1,1));
+    quality.push(truth);raw.push(avg(gains));adjusted.push(shrink(avg(gains),n,PRIOR_G,K_G));noise.push(gauss());
+  }
+  const qualityMean=avg(quality),qualityCentered=quality.map(value=>value-qualityMean);
+  const qualityLength=Math.sqrt(qualityCentered.reduce((sum,value)=>sum+value*value,0));
+  if(!qualityLength)throw new RangeError('quality values must vary');
+  const projection=noise.reduce((sum,value,index)=>sum+(value-avg(noise))*qualityCentered[index],0)/
+    qualityCentered.reduce((sum,value)=>sum+value*value,0);
+  let orthogonal=noise.map((value,index)=>value-avg(noise)-projection*qualityCentered[index]);
+  let noiseLength=Math.sqrt(orthogonal.reduce((sum,value)=>sum+value*value,0));
+  if(!noiseLength){
+    orthogonal=quality.map((_,index)=>Math.sin((index+1)*(seed+1)));
+    const noiseMean=avg(orthogonal),centered=orthogonal.map(value=>value-noiseMean);
+    const fallbackProjection=centered.reduce((sum,value,index)=>sum+value*qualityCentered[index],0)/
+      qualityCentered.reduce((sum,value)=>sum+value*value,0);
+    orthogonal=centered.map((value,index)=>value-fallbackProjection*qualityCentered[index]);
+    noiseLength=Math.sqrt(orthogonal.reduce((sum,value)=>sum+value*value,0));
+  }
+  if(!noiseLength)throw new RangeError('noise values must vary');
+  const qualityUnit=qualityCentered.map(value=>value/qualityLength);
+  const noiseUnit=orthogonal.map(value=>value/noiseLength);
+  const results={};
+  for(const [name,target] of [['independent',0],['weak',0.3],['strong',0.6]]){
+    const likes=qualityUnit.map((value,index)=>Math.max(0,Math.round(100+20*(target*value+Math.sqrt(1-target*target)*noiseUnit[index]))));
+    results[name]={rawMeanGain:avg(raw),adjustedMeanGain:avg(adjusted),likesQualityCorrelation:pearson(quality,likes)};
+  }
+  return results;
+}
+function rankValues(values){
+  const sorted=values.map((value,index)=>({value,index})).sort((a,b)=>a.value-b.value);
+  const ranks=Array(values.length);let start=0;
+  while(start<sorted.length){
+    let end=start+1;while(end<sorted.length&&sorted[end].value===sorted[start].value)end++;
+    const rank=(start+1+end)/2;
+    for(let index=start;index<end;index++)ranks[sorted[index].index]=rank;
+    start=end;
+  }
+  return ranks;
+}
+function spearmanScores(a,b){
+  if(a.length<2||a.length!==b.length)return null;
+  const correlation=pearson(rankValues(a),rankValues(b));
+  return Number.isFinite(correlation)?correlation:null;
+}
+function weightSensitivity(items){
+  if(!Array.isArray(items))throw new TypeError('items must be an array');
+  const weights=[{name:'50/50',gain:0.5,rating:0.5},{name:'70/30',gain:0.7,rating:0.3},{name:'80/20',gain:0.8,rating:0.2}];
+  const scores=weights.map(weight=>items.map(item=>{
+    const n=Math.max(0,Number(item.n)||0),m=Math.max(0,Number(item.m)||0);
+    const meanG=n?Number(item.meanG)||0:0,meanR=m?Number(item.meanR)||0:0;
+    const adjustedGain=clamp(shrink(meanG,n,PRIOR_G,K_G),0,1);
+    const adjustedRating=clamp((shrink(meanR,m,PRIOR_R,K_R)-1)/4,0,1);
+    return Math.round(100*(weight.gain*adjustedGain+weight.rating*adjustedRating)*10)/10;
+  }));
+  const baseline=scores[1];
+  return {
+    comparisons:weights.map((weight,index)=>({
+      weight:weight.name,
+      spearman:weight.name==='70/30'?1:spearmanScores(scores[index],baseline),
+      contentCount:items.length
+    })),
+    rankings:weights.map((weight,index)=>({
+      weight:weight.name,
+      contentIndexes:items.map((_,i)=>i).sort((a,b)=>scores[index][b]-scores[index][a]||a-b)
+    }))
+  };
+}
 //</PURE>
 
 const CATS={ders:'Ders',hobi:'Hobi',spor:'Sportif aktivite',kisisel:'Kişisel gelişim'};
@@ -1377,7 +1450,15 @@ async function toggleUserBlock(id,blocked){
 
 /* ---------- Yöntem ve uyum ---------- */
 let simRes=null;
+function runScoreSimulation(){
+  const items=approved().map(c=>{
+    const stats=statsOf(c);
+    return {id:c.id,n:stats.n,meanG:stats.meanG,m:stats.m,meanR:stats.meanR};
+  });
+  simRes={baseline:simulate(7,400),scenarios:simulateScenarios(7,400),weights:weightSensitivity(items)};
+}
 function viewYontem(){
+  const showCorrelation=value=>Number.isFinite(value)?fmt(value,2):'—';
   return `<h2>Yöntem ve uyum</h2>
   <div class="panel"><h3>Öğrenme Etkisi Puanı nasıl hesaplanır?</h3>
   <p>Beğeni ve izlenme, içeriğin ne kadar öğrettiğini göstermez. Bu sistemde üretici puanı, içeriği kullanan akranların <strong>öğrenme kazancından</strong> hesaplanır.</p>
@@ -1391,9 +1472,15 @@ function viewYontem(){
   <h3>Seviyeler</h3><div class="scroll"><table><tr><th>Üretici seviyesi</th><th>İçerik</th><th>Deneme</th><th>Puan</th></tr>${C_LEVELS.map(l=>`<tr><td>${l.name}</td><td>${l.contents}</td><td>${l.attempts}</td><td>${l.score}</td></tr>`).join('')}</table></div>
   <p class="muted">Öğrenen seviyeleri: ${U_LEVELS.map(l=>`${l.name} (${l.xp} XP)`).join(', ')}.</p></div>
   <div class="panel" style="margin-top:14px"><h3>Simülasyon: puan gerçek kaliteyi yakalıyor mu?</h3>
-  <p>Her sanal üreticiye gerçek bir öğretme gücü atanır; öğrenen sayısı 1 ile 80 arasında değişir ve her kazanç gürültülüdür. Beğeni sayısı kaliteden bağımsız, yalnızca deneme sayısıyla orantılı varsayılmıştır (bu bir varsayımdır, gerçek veri değildir).</p>
+  <p>Her sanal üreticiye gerçek bir öğretme gücü atanır; öğrenen sayısı 1 ile 80 arasında değişir ve her kazanç gürültülüdür. Beğeni-kalite ilişkisi bağımsız, zayıf (r≈0,3) ve güçlü (r≈0,6) senaryolarda karşılaştırılır.</p>
   <button data-act="sim">400 sanal üreticiyle çalıştır</button>
-  ${simRes?`<div class="scroll" style="margin-top:12px"><table><tr><th>Ölçüt</th><th>Gerçek kaliteyle korelasyon (r)</th></tr><tr><td>Beğeni sayısı</td><td>${fmt(simRes.likes,2)}</td></tr><tr><td>Ham kazanç ortalaması</td><td>${fmt(simRes.raw,2)}</td></tr><tr><td>Çekilmiş kazanç (kullanılan yöntem)</td><td>${fmt(simRes.shrunk,2)}</td></tr></table></div><p class="muted">Sonuç sentetik veriyle üretilmiştir. Gerçek öğrenci verisi bu prototipte toplanmamıştır.</p>`:''}</div>
+  ${simRes?`<div class="scroll" style="margin-top:12px"><table><tr><th>Ölçüt</th><th>Gerçek kaliteyle korelasyon (r)</th></tr><tr><td>Mevcut bağımsız beğeni modeli</td><td>${showCorrelation(simRes.baseline.likes)}</td></tr><tr><td>Ham kazanç sıralaması</td><td>${showCorrelation(simRes.baseline.raw)}</td></tr><tr><td>Çekilmiş kazanç sıralaması</td><td>${showCorrelation(simRes.baseline.shrunk)}</td></tr></table></div>
+  <h4>Beğeni duyarlılığı — sentetik senaryolar</h4><div class="scroll"><table><tr><th>Senaryo</th><th>Ham ortalama kazanç</th><th>Düzeltilmiş ortalama kazanç</th><th>Beğeni / kalite Pearson r</th></tr>
+    ${[['Bağımsız','independent'],['Zayıf ilişki (r≈0,3)','weak'],['Güçlü ilişki (r≈0,6)','strong']].map(([label,key])=>{const row=simRes.scenarios[key];return `<tr><td>${label}</td><td>${fmt(row.rawMeanGain,3)}</td><td>${fmt(row.adjustedMeanGain,3)}</td><td>${showCorrelation(row.likesQualityCorrelation)}</td></tr>`}).join('')}</table></div>
+  <h4>Ağırlık duyarlılığı — onaylı aynı içerik kümesi</h4><div class="scroll"><table><tr><th>Kazanç / değerlendirme ağırlığı</th><th>70/30 sıralamasına göre Spearman ρ</th><th>İçerik sayısı</th></tr>
+    ${simRes.weights.comparisons.map(row=>`<tr><td>${row.weight}</td><td>${showCorrelation(row.spearman)}</td><td>${row.contentCount}</td></tr>`).join('')}</table></div>
+  <p class="muted">Senaryo tablosu sentetik veridir. Ağırlık tablosu mevcut onaylı içerikleri yeniden puanlar; sıralama değişmezse ρ=1.</p>
+  <p class="muted">Sonuçlar öğrenci puanlarını veya gerçek kayıtları değiştirmez.</p>`:''}</div>
   <div class="panel" style="margin-top:14px"><h3>Hukuki ve etik tasarım</h3><ul class="clean">
   <li><strong>15 yaş sınırı:</strong> 15 yaş altı hesap açamaz (e-Devlet doğrulaması gerçek sistemde gerekir).</li>
   <li><strong>15–17 yaş:</strong> kaydırmalı video akışı, otomatik oynatma, canlı yayın, takip/öneri, reklam ve profilleme yok. Topluluk konuları anında yayımlanır ve bildirilebilir; birebir mesajlaşma yalnızca karşı taraf istek kabul ettikten sonra açılır. Engelleme ve bildirme seçenekleri vardır.</li>
@@ -1630,7 +1717,7 @@ document.addEventListener('click',async e=>{
   else if(a==='login-student')loginStudent();
   else if(a==='login-mod')loginMod();
   else if(a==='logout'){if(SB){await SB.auth.signOut();S.session=null;S.me=null;S.students=[];S.contents=[]}else{S.session=null;bindMe()}flow=null;save();location.hash='';render()}
-  else if(a==='sim'){simRes=simulate(7,400);render()}
+  else if(a==='sim'){runScoreSimulation();render()}
   else if(a==='reset'){S=seed();bindMe();save();flow=null;simRes=null;location.hash='#kesfet';render()}
 });
 document.addEventListener('input',e=>{

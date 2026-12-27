@@ -95,3 +95,29 @@ test('disabled pilot routes stay hidden while support remains enabled', () => {
   assert.equal(context.featureRouteEnabled('destek', features), true);
   assert.equal(context.featureRouteEnabled('kesfet', features), true);
 });
+
+test('simulation scenarios are seeded and distinguish weak and strong like correlations', () => {
+  const first = context.simulateScenarios(7, 400);
+  const second = context.simulateScenarios(7, 400);
+  assert.deepEqual(JSON.parse(JSON.stringify(first)), JSON.parse(JSON.stringify(second)));
+  assert.ok(Math.abs(first.independent.likesQualityCorrelation) < 0.1);
+  assert.ok(first.weak.likesQualityCorrelation > 0.2 && first.weak.likesQualityCorrelation < 0.4);
+  assert.ok(first.strong.likesQualityCorrelation > 0.5 && first.strong.likesQualityCorrelation < 0.7);
+  for (const scenario of Object.values(first)) {
+    assert.ok(Number.isFinite(scenario.rawMeanGain));
+    assert.ok(Number.isFinite(scenario.adjustedMeanGain));
+  }
+});
+
+test('weight sensitivity reports the 70/30 ranking against itself as one', () => {
+  const items = [
+    { n: 8, meanG: 0.2, m: 3, meanR: 2.2 },
+    { n: 30, meanG: 0.6, m: 14, meanR: 4.1 },
+    { n: 12, meanG: 0.8, m: 2, meanR: 1.5 },
+    { n: 2, meanG: -0.1, m: 20, meanR: 4.8 }
+  ];
+  const result = context.weightSensitivity(items);
+  assert.deepEqual([...result.comparisons].map(row => row.weight), ['50/50', '70/30', '80/20']);
+  assert.equal(result.comparisons[1].spearman, 1);
+  assert.ok(result.rankings.every(row => row.contentIndexes.length === items.length));
+});
