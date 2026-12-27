@@ -75,8 +75,8 @@ const SUPABASE_URL='https://XXXX.supabase.co', SUPABASE_ANON_KEY='eyJ...';
 - **Rıza geri çekme:** üretici rütbesi kalkar, yayındaki içerikler incelemeye geri döner, üretici başvurusundaki veli bilgisi silinir.
 
 ## Bilinen sınırlar
-- Sorular ve doğru yanıtlar tarayıcıya gönderilir (testi tarayıcı değerlendirir). Ciddi bir sınav için puanlamayı sunucuya taşımak gerekir.
-- Yeni içerik oluşturma formu en az 10 soruyu ön/son test için 5'erli ayırır. Eski içerikler daha kısa soru havuzlarıyla çalışmaya devam eder.
+- Canlı modda doğru yanıtlar `content_answer_keys` tablosunda tutulur; öğrenci rolü bu tabloyu okuyamaz. Puanlama `submit_test` RPC'sinde sunucuda yapılır. Demo modunda tarayıcı puanlaması kullanılır; pilotta yüksek önem taşıyan sınavlarda ayrıca denetim gerekir.
+- Yeni içeriklerde en az beş A/B paralel soru çifti gerekir. Eski içerikler eski çift/tek soru bölmesiyle çalışır ve öğrenci ekranında "Eski biçim" olarak işaretlenir.
 - Topluluk konuları anında yayımlanır; üretim ortamında kullanmadan önce bildirim kuyruğunun takibi ve içerik/hesap müdahale süreci belirlenmelidir. Henüz gönderi sıklığı sınırı ve canlı bildirim yoktur.
 - DM isteği kabul/ret edildikten sonra aynı iki hesap arasında yeni bir istek açılamaz; ret ve engelleme kullanıcı sınırı olarak uygulanır.
 - Video dosyası yükleme canlı modda yok (depolama için Supabase Storage eklenmeli).
