@@ -135,6 +135,21 @@ function validLearningMetadata(outcome,focus){
   const length=typeof outcome==='string'?Array.from(outcome.trim()).length:0;
   return length>=10&&length<=240&&FRAMEWORK_FOCUS_CODES.includes(focus);
 }
+function learningPathProgress(lessons,done){
+  const total=lessons.length,completed=lessons.filter(lesson=>done[lesson.id]).length;
+  return {total,completed,percent:total?Math.round(completed/total*100):0};
+}
+function groupLearningPaths(contents){
+  const groups=new Map();
+  contents.filter(c=>c.status==='onaylı'&&c.learningPathSlug).forEach(c=>{
+    if(!groups.has(c.learningPathSlug))groups.set(c.learningPathSlug,[]);
+    groups.get(c.learningPathSlug).push(c);
+  });
+  return [...groups.values()].map(lessons=>{
+    lessons.sort((a,b)=>a.learningPathOrder-b.learningPathOrder);
+    return {...lessons[0],lessons};
+  }).sort((a,b)=>a.learningPathTitle.localeCompare(b.learningPathTitle,'tr'));
+}
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
 function hake(pre,post){ if(pre>=1) return null; return clamp((post-pre)/(1-pre),-1,1); }
@@ -195,6 +210,7 @@ const FRAMEWORK_FOCUSES={
   erdem_deger_eylem:'Erdem-Değer-Eylem',
   belirtilmedi:'Maarif bileşeni belirtilmedi'
 };
+const LEARNING_PATH_LEVELS={baslangic:'Başlangıç',orta:'Orta',ileri:'İleri'};
 const KEY='akran-atolyesi-v2';
 let moderatorApps=[];
 let activeComments=[],commentsLoadedFor=null,commentsLoadingFor=null;
@@ -303,6 +319,7 @@ let toastT;function toast(t){const el=$('#toast');el.textContent=t;el.hidden=fal
 
 /* ---------- hesaplamalar ---------- */
 const approved=()=>S.contents.filter(c=>c.status==='onaylı');
+function learningPaths(){return groupLearningPaths(S.contents)}
 function statsOf(c){
   if(c.stats)return c.stats;
   const gs=c.attempts.map(([a,b])=>hake(a,b)).filter(g=>g!==null);
@@ -438,7 +455,7 @@ async function refresh(){
   const res=await Promise.all(q);
   const bad=res.find(r=>r.error);if(bad)throw bad.error;
   const cons=res[1].data||[];
-  S.contents=(res[0].data||[]).map(r=>({id:r.id,type:r.type,cat:r.cat,title:r.title,summary:r.summary,body:r.body,youtubeId:r.youtube_video_id||null,imageUrl:r.image_url||null,imageAlt:r.image_alt||'',imageCredit:r.image_credit||'',learningOutcome:r.learning_outcome||null,frameworkFocus:r.framework_focus||null,questions:r.questions,status:r.status,author:r.author_nick,attempts:[],ratings:[],
+  S.contents=(res[0].data||[]).map(r=>({id:r.id,type:r.type,cat:r.cat,title:r.title,summary:r.summary,body:r.body,youtubeId:r.youtube_video_id||null,imageUrl:r.image_url||null,imageAlt:r.image_alt||'',imageCredit:r.image_credit||'',learningOutcome:r.learning_outcome||null,frameworkFocus:r.framework_focus||null,learningPathSlug:r.learning_path_slug||null,learningPathTitle:r.learning_path_title||null,learningPathSummary:r.learning_path_summary||null,learningPathLevel:r.learning_path_level||null,learningPathOrder:r.learning_path_order?+r.learning_path_order:null,questions:r.questions,status:r.status,author:r.author_nick,attempts:[],ratings:[],
     stats:{nAll:+r.n_all,n:+r.n,meanG:+r.mean_g,m:+r.m,meanR:+r.mean_r}}));
   if(prof.role==='moderator'){
     S.session={role:'moderator'};
@@ -593,23 +610,68 @@ function viewWait(){const me=S.me;
   return `<h2>Kayıt isteğin alındı</h2><div class="panel"><p>Moderatör onayından sonra içeriklere erişebileceksin.</p><p class="muted">Bildirilen bilgiler: ${esc(me.nick)}, ${me.age} yaş, ${esc(me.grade)}.</p>
     ${SB?'<button class="ghost" data-act="refresh">Durumu yenile</button>':'<p class="muted">Demo için çıkış yapıp moderatör olarak giriş yaparak isteği onaylayabilirsin.</p>'}</div>`}
 /* ---------- Keşfet ---------- */
-let fCat='hepsi',fType='hepsi',fQ='';
+let fCat='hepsi',fType='hepsi',fPathLevel='hepsi',fQ='';
 function lockHtml(){return `<div class="lock"><h3>Bu hizmet 15 yaş altına açık değildir</h3><p>5651 sayılı Kanun ek m.4 uyarınca sosyal ağ niteliğindeki hizmetler 15 yaşını doldurmamış çocuklara sunulamaz ve veli izni bu kuralı kaldırmaz. Gerçek sistemde yaş, e-Devlet doğrulamasıyla belirlenir. Bu prototipte yaşı üst çubuktan değiştirerek akışları deneyebilirsin.</p></div>`}
 function viewKesfet(){
   if(blocked()) return lockHtml();
+  const paths=learningPaths().filter(c=>(fCat==='hepsi'||c.cat===fCat)&&(fType==='hepsi'||fType==='blog')&&(fPathLevel==='hepsi'||c.learningPathLevel===fPathLevel)&&(!fQ||(c.learningPathTitle+c.learningPathSummary+c.lessons.map(lesson=>lesson.title+' '+lesson.summary).join(' ')).toLocaleLowerCase('tr').includes(fQ.toLocaleLowerCase('tr'))));
   const list=approved().concat(S.contents.filter(c=>c.status==='bekliyor'&&c.author===S.me.nick))
-   .filter(c=>(fCat==='hepsi'||c.cat===fCat)&&(fType==='hepsi'||c.type===fType)&&(!fQ||(c.title+c.summary).toLocaleLowerCase('tr').includes(fQ.toLocaleLowerCase('tr'))));
+   .filter(c=>!c.learningPathSlug&&(fCat==='hepsi'||c.cat===fCat)&&(fType==='hepsi'||c.type===fType)&&(fPathLevel==='hepsi')&&(!fQ||(c.title+c.summary).toLocaleLowerCase('tr').includes(fQ.toLocaleLowerCase('tr'))));
   const chip=(grp,k,t,cur)=>`<button class="chip" data-f="${grp}" data-v="${k}" aria-pressed="${cur===k}">${t}</button>`;
   return `<h2>Keşfet</h2>
   <div class="chips">${chip('cat','hepsi','Tümü',fCat)}${Object.entries(CATS).map(([k,t])=>chip('cat',k,t,fCat)).join('')}</div>
   <div class="chips">${chip('type','hepsi','Her biçim',fType)}${Object.entries(TYPES).map(([k,t])=>chip('type',k,t,fType)).join('')}</div>
+  <div class="chips" aria-label="Kurs seviyesi">${chip('pathLevel','hepsi','Tüm seviyeler',fPathLevel)}${Object.entries(LEARNING_PATH_LEVELS).map(([k,t])=>chip('pathLevel',k,t,fPathLevel)).join('')}</div>
   <input id="q" placeholder="İçeriklerde ara" value="${esc(fQ)}" aria-label="Ara" style="max-width:360px;margin-bottom:16px">
+  <h3>Kurslar</h3><div class="grid">${paths.map(c=>{const p=learningPathProgress(c.lessons,S.me.done||{});return `<button class="card" data-course="${esc(c.learningPathSlug)}">
+    <div><span class="tag">${esc(LEARNING_PATH_LEVELS[c.learningPathLevel]||'Seviye belirtilmedi')}</span><span class="tag">${esc(CATS[c.cat])}</span><span class="tag">${c.lessons.length} ders</span></div>
+    <h3>${esc(c.learningPathTitle)}</h3><span class="muted">${esc(c.learningPathSummary)}</span>
+    <div class="muted"><strong>EduBot</strong> <span class="tag">Akif · Yapay zekâ</span></div>
+    <div class="bar" role="progressbar" aria-label="${esc(c.learningPathTitle)} kurs ilerlemesi" aria-valuemin="0" aria-valuemax="${p.total}" aria-valuenow="${p.completed}"><i style="width:${p.percent}%"></i></div>
+    <span class="muted">${p.completed}/${p.total} ders tamamlandı</span></button>`}).join('')||'<p class="muted">Bu filtrede kurs bulunamadı.</p>'}</div>
+  <h3>Tekil eğitimler</h3>
   <div class="grid">${list.map(c=>{const s=contentScore(c),a=creatorOf(c.author),image=safeImageUrl(c.imageUrl);return `<button class="card" data-open="${c.id}">
     ${image?`<img class="card-visual" src="${esc(image)}" alt="${esc(c.imageAlt||'')}" loading="lazy">`:''}
     <div><span class="tag">${TYPES[c.type]}</span><span class="tag">${CATS[c.cat]}</span>${c.status==='bekliyor'?'<span class="tag amber">Onay bekliyor</span>':''}</div>
     <h3>${esc(c.title)}</h3><span class="muted">${esc(c.summary)}</span>
     <div class="muted"><strong>${esc(c.author)}</strong>${c.author==='EduBot'?' <span class="tag">Akif · Yapay zekâ</span>':''}${a.lv>=0?' · '+C_LEVELS[a.lv].name:''}</div>
     <div class="muted">${statsOf(c).nAll?`Öğrenme etkisi: <strong>${fmt(s.score,0)}</strong> / 100 · ${statsOf(c).nAll} deneme`:'Henüz öğrenen yok'}</div></button>`}).join('')||'<p class="muted">Bu filtreyle içerik yok.</p>'}</div>`;
+}
+function viewLearningPath(slug){
+  if(blocked())return lockHtml();
+  const course=learningPaths().find(c=>c.learningPathSlug===slug);
+  if(!course)return '<p class="muted">Kurs bulunamadı veya artık yayında değil.</p>';
+  const progress=learningPathProgress(course.lessons,S.me.done||{});
+  const next=course.lessons.find(c=>!S.me.done[c.id])||course.lessons[course.lessons.length-1];
+  const nextId=next.id;
+  const courseNote=course.learningPathSlug==='basketbol-baslangic'
+    ?'Basketbol çalışmasını antrenör gözetiminde ve güvenli ortamda yap; yerel kurallar farklı olabilir.'
+    :course.learningPathSlug.startsWith('unity-')
+      ?'Unity arayüzü ve API ayrıntıları sürüme göre değişebilir; kendi projenin sürümünde doğrula.'
+      :'Okuma hızı kişiye ve metne göre değişir; bu eğitim belirli bir hız artışı vaat etmez.';
+  const prerequisite=course.learningPathSlug==='unity-orta'
+    ?'Önerilen ön bilgi: başlangıç düzeyinde Unity sahnesi, GameObject ve C# betiği deneyimi.'
+    :course.learningPathSlug==='unity-ileri'
+      ?'Önerilen ön bilgi: Unity orta seviye sistemleri, C# ve temel oyun döngüsü. Ön koşul kilidi yoktur.'
+      :'';
+  const source=course.learningPathSlug.startsWith('unity-')
+    ?'<p class="muted">Başvuru kaynağı: <a href="https://docs.unity3d.com/6000.7/Documentation/Manual/index.html" target="_blank" rel="noopener noreferrer">Resmî Unity 6.7 User Manual</a>. Arayüz ve API ayrıntılarını kullandığın sürümde doğrula.</p>'
+    :'';
+  return `<p><a href="#kesfet">← Tüm kurslar</a></p><div class="panel">
+    <div><span class="tag">${esc(LEARNING_PATH_LEVELS[course.learningPathLevel]||'Seviye belirtilmedi')}</span><span class="tag">${esc(CATS[course.cat])}</span><span class="tag">${progress.total} ders</span></div>
+    <h2>${esc(course.learningPathTitle)}</h2><p>${esc(course.learningPathSummary)}</p>
+    ${prerequisite?`<p class="note">${esc(prerequisite)}</p>`:''}
+    ${source}
+    <p class="muted"><strong>EduBot · Akif</strong> · Yapay zekâ tarafından hazırlanmış yazılı derslerdir; kayıtlı video değildir. ${esc(courseNote)}</p>
+    <div class="bar" role="progressbar" aria-label="Kurs ilerlemesi" aria-valuemin="0" aria-valuemax="${progress.total}" aria-valuenow="${progress.completed}"><i style="width:${progress.percent}%"></i></div>
+    <p class="muted">${progress.completed}/${progress.total} ders tamamlandı</p>
+    <p><button data-open="${esc(next.id)}">${progress.completed===progress.total?'Kursu tekrar gözden geçir':'Kursa devam et'}</button></p>
+  </div><section class="panel"><h3>Ders planı</h3><ol class="clean">${course.lessons.map((c,i)=>`<li class="panel">
+    <div><span class="tag">Ders ${i+1}</span>${S.me.done[c.id]?'<span class="tag">Tamamlandı</span>':`<span class="tag">${c.id===nextId?'Sıradaki':'Açık'}</span>`}</div>
+    <h3>${esc(c.title)}</h3><p>${esc(c.summary)}</p>
+    <p class="muted"><strong>Öğrenme hedefi:</strong> ${esc(c.learningOutcome||'Hedef belirtilmemiş')}</p>
+    <button data-open="${esc(c.id)}">${S.me.done[c.id]?'Tekrar aç':'Derse başla'}</button>
+  </li>`).join('')}</ol></section>`;
 }
 
 /* ---------- İçerik akışı: ön test, içerik, son test ---------- */
@@ -647,13 +709,15 @@ function viewContent(id){
   if(blocked()) return lockHtml();
   const c=S.contents.find(x=>x.id===id); if(!c) return '<p>İçerik bulunamadı.</p>';
   const own=c.author===S.me.nick, done=S.me.done[id];
+  const course=c.learningPathSlug?learningPaths().find(x=>x.learningPathSlug===c.learningPathSlug):null;
+  const courseBack=course?`<p><a href="#kurs-${encodeURIComponent(course.learningPathSlug)}">← ${esc(course.learningPathTitle)}</a></p>`:'<p><a href="#kesfet">← Keşfet</a></p>';
   if(!flow||flow.id!==id) flow={id,stage:done?'bitti':'giris',slide:0,pre:null,post:null,res:done||null};
   const image=safeImageUrl(c.imageUrl);
   const visual=image?`<figure class="lesson-visual"><img src="${esc(image)}" alt="${esc(c.imageAlt||c.title)}" loading="lazy"><figcaption>${esc(c.imageCredit||'Eğitim görseli')}</figcaption></figure>`:'';
   const goal=c.learningOutcome
     ?`<div class="panel"><h3>Bu eğitimin öğrenme hedefi</h3><p>${esc(c.learningOutcome)}</p><span class="tag">${esc(FRAMEWORK_FOCUSES[c.frameworkFocus]||'Maarif bileşeni belirtilmedi')}</span><p class="note">Maarif odağı içerik üreticisinin beyanıdır; resmî program kazanımı veya MEB onayı anlamına gelmez.</p></div>`
     :'<div class="panel"><p class="note">Bu içerikte açık bir öğrenme hedefi belirtilmemiştir. Test sonuçları hedef bazında yorumlanamaz.</p></div>';
-  const head=`<p><a href="#kesfet">← Keşfet</a></p><div><span class="tag">${TYPES[c.type]}</span><span class="tag">${CATS[c.cat]}</span></div><h2 style="margin-top:8px">${esc(c.title)}</h2><p class="muted">${c.author==='EduBot'?'EduBot · Akif karakterli yapay zekâ içerik üreticisi':`${esc(c.author)} tarafından hazırlandı`}${c.sample?' · örnek içerik':''}</p>${visual}${goal}`;
+  const head=`${courseBack}<div><span class="tag">${course?'Ders metni':TYPES[c.type]}</span><span class="tag">${esc(CATS[c.cat])}</span>${course?`<span class="tag">${esc(LEARNING_PATH_LEVELS[course.learningPathLevel]||'')}</span><span class="tag">Ders ${c.learningPathOrder}/${course.lessons.length}</span>`:''}</div><h2 style="margin-top:8px">${esc(c.title)}</h2><p class="muted">${c.author==='EduBot'?'EduBot · Akif karakterli yapay zekâ içerik üreticisi':`${esc(c.author)} tarafından hazırlandı`}${c.sample?' · örnek içerik':''}</p>${visual}${goal}`;
   if(flow.stage==='giris') return head+`<div class="panel"><p>${esc(c.summary)}</p><p class="muted">Akış: ön test (${preIdx(c).length} soru), içerik, son test (${postIdx(c).length} soru). Ön ve son testteki sorular farklıdır, böylece aynı soruyu ezberlemezsin. Fark, üreticinin öğrenme etkisini oluşturur.</p>
    ${own?'<p class="note">Bu senin içeriğin. Kendi içeriğindeki denemeler üretici puanına katılmaz.</p>':''}
    ${c.status!=='onaylı'?'<p class="note">Bu içerik moderasyon onayı bekliyor, denemeler puana katılmaz.</p>':''}
@@ -670,9 +734,11 @@ function viewContent(id){
   }
   if(flow.stage==='post') return head+`<div class="panel"><h3>Son test</h3>${qHtml(c,postIdx(c),'s')}<button data-go="finish" id="sub">Sonucu gör</button></div>`;
   const r=flow.res; const g=hake(r.pre,r.post);
+  const nextLesson=course&&course.lessons.find(x=>x.learningPathOrder===c.learningPathOrder+1);
   return head+`<div class="panel"><h3>Sonucun</h3><div class="cols"><div><div class="muted">Ön test</div><div class="score">%${fmt(r.pre*100)}</div></div><div><div class="muted">Son test</div><div class="score">%${fmt(r.post*100)}</div></div><div><div class="muted">Öğrenme kazancı</div><div class="score">${g===null?'–':fmt(g,2)}</div></div></div>
   <p class="muted" style="margin-top:10px">${g===null?'Ön testte tam puan aldığın için kazanç hesaplanmaz.':'Kazanç = (son − ön) / (1 − ön). Eksi değer, son testin ön testten kötü geçtiği anlamına gelir.'}</p>
   ${r.xpGain?`<p><strong>+${r.xpGain} XP</strong> kazandın.</p>`:''}
+  ${course?`<div class="row"><a class="btn" href="#kurs-${encodeURIComponent(course.learningPathSlug)}">Kurs planına dön</a>${nextLesson?`<button data-open="${esc(nextLesson.id)}">Sonraki ders: ${esc(nextLesson.title)}</button>`:'<span class="tag">Kursun son dersi</span>'}</div>`:''}
   ${!S.me.done[id]?'':(S.me.reviewed&&S.me.reviewed[id]?'<p class="muted">Bu içeriği değerlendirdin.</p>':reviewForm())}
   <p class="muted">Yalnızca ilk deneme sayılır.</p></div>${commentsHtml(c)}`;
 }
@@ -1283,7 +1349,8 @@ function render(){
   else if(S.me.status!=='onaylı')h=viewWait();
   else{
     const r=route();
-    if(r.startsWith('icerik-'))h=viewContent(r.slice(7));
+    if(r.startsWith('kurs-')){flow=null;h=viewLearningPath(decodeURIComponent(r.slice(5)))}
+    else if(r.startsWith('icerik-'))h=viewContent(r.slice(7));
     else if(r.startsWith('konu-')){flow=null;h=viewCommunity(decodeURIComponent(r.slice(5)))}
     else if(r.startsWith('profil-')){flow=null;h=viewProfile(decodeURIComponent(r.slice(7)))}
     else{flow=null;h={kesfet:viewKesfet,topluluk:viewCommunity,dm:viewDm,uret:viewUret,seviye:viewSeviye,rutbe:viewRutbe,destek:viewSupport,yontem:viewYontem}[r]?.()||viewKesfet()}
@@ -1293,6 +1360,7 @@ function render(){
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button,[data-open]');if(!t)return;
+  if(t.dataset.course){location.hash='#kurs-'+encodeURIComponent(t.dataset.course);return}
   if(t.dataset.open){location.hash='#icerik-'+t.dataset.open;return}
   if(t.dataset.profile){location.hash='#profil-'+encodeURIComponent(t.dataset.profile);return}
   if(t.dataset.dmStart){
@@ -1411,7 +1479,7 @@ document.addEventListener('click',async e=>{
     render();toast(t.dataset.threadStatus==='open'?'Görüşme yeniden açıldı.':'Görüşme kapatıldı.');return
   }
   if(t.dataset.act==='clear-thread'){selectedSupportThread=null;render();return}
-  if(t.dataset.f){if(t.dataset.f==='cat')fCat=t.dataset.v;else fType=t.dataset.v;render();return}
+  if(t.dataset.f){if(t.dataset.f==='cat')fCat=t.dataset.v;else if(t.dataset.f==='type')fType=t.dataset.v;else fPathLevel=t.dataset.v;render();return}
   if(t.dataset.ctype){syncDraft();cType=t.dataset.ctype;render();return}
   if(t.dataset.go){flowAction(t.dataset.go);return}
   if(t.dataset.slide){flow.slide+=+t.dataset.slide;render();return}

@@ -44,3 +44,26 @@ test('each eligible completed course contributes one unique branch', () => {
   const lessons = context.completedTwinCourses(contents, done, 'ders');
   assert.deepEqual([...lessons].map(course => course.id), ['a', 'c']);
 });
+
+test('course catalog groups only approved lessons and orders them by lesson number', () => {
+  const contents = [
+    { id: 'b', status: 'onaylı', learningPathSlug: 'unity', learningPathTitle: 'Unity', learningPathOrder: 2 },
+    { id: 'draft', status: 'bekliyor', learningPathSlug: 'unity', learningPathTitle: 'Unity', learningPathOrder: 3 },
+    { id: 'a', status: 'onaylı', learningPathSlug: 'unity', learningPathTitle: 'Unity', learningPathOrder: 1 },
+    { id: 'solo', status: 'onaylı', learningPathSlug: null }
+  ];
+  const paths = context.groupLearningPaths(contents);
+  assert.equal(paths.length, 1);
+  assert.deepEqual([...paths[0].lessons].map(lesson => lesson.id), ['a', 'b']);
+});
+
+test('course progress handles completion and an empty course', () => {
+  const progress = context.learningPathProgress(
+    [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+    { a: { post: 0.8 } }
+  );
+  assert.equal(progress.completed, 1);
+  assert.equal(progress.total, 3);
+  assert.equal(progress.percent, 33);
+  assert.equal(context.learningPathProgress([], {}).percent, 0);
+});

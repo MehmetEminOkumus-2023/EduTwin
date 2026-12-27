@@ -79,6 +79,11 @@ create table public.contents (
   image_credit text,
   learning_outcome text,
   framework_focus text,
+  learning_path_slug text,
+  learning_path_title text,
+  learning_path_summary text,
+  learning_path_level text,
+  learning_path_order int,
   questions jsonb not null check (jsonb_typeof(questions)='array' and jsonb_array_length(questions)>=6 and jsonb_array_length(questions)%2=0),
   status text not null default 'bekliyor' check (status in ('bekliyor','onaylı','reddedildi')),
   constraint contents_learning_metadata_check check (
@@ -90,10 +95,32 @@ create table public.contents (
       and framework_focus in ('kavramsal_beceri','alan_becerisi','okuryazarlik','sosyal_duygusal','egilim','erdem_deger_eylem','belirtilmedi')
     )
   ),
+  constraint contents_learning_path_check check (
+    (
+      learning_path_slug is null and learning_path_title is null
+      and learning_path_summary is null and learning_path_level is null and learning_path_order is null
+    )
+    or (
+      learning_path_slug is not null
+      and learning_path_slug ~ '^[a-z0-9-]{3,60}$'
+      and learning_path_title is not null
+      and char_length(btrim(learning_path_title)) between 4 and 90
+      and learning_path_summary is not null
+      and char_length(btrim(learning_path_summary)) between 10 and 240
+      and learning_path_level is not null
+      and learning_path_level in ('baslangic','orta','ileri')
+      and learning_path_order is not null
+      and learning_path_order between 1 and 99
+      and author_display_name is not null
+      and author_display_name = 'EduBot'
+    )
+  ),
   created_at timestamptz not null default now()
 );
 create unique index contents_edubot_title_unique
   on public.contents(title) where author_display_name = 'EduBot';
+create unique index contents_learning_path_order_unique
+  on public.contents(learning_path_slug, learning_path_order) where learning_path_slug is not null;
 
 create table public.attempts (
   user_id uuid not null default auth.uid() references public.profiles(id) on delete cascade,
@@ -685,7 +712,9 @@ select c.id, c.type, c.cat, c.title, c.summary, c.body, c.questions, c.status, c
        coalesce(a.n_all, 0) as n_all, coalesce(a.n, 0) as n, coalesce(a.mean_g, 0) as mean_g,
        coalesce(r.m, 0) as m, coalesce(r.mean_r, 0) as mean_r,
        c.youtube_video_id, c.image_url, c.image_alt, c.image_credit,
-       c.learning_outcome, c.framework_focus
+       c.learning_outcome, c.framework_focus,
+       c.learning_path_slug, c.learning_path_title, c.learning_path_summary,
+       c.learning_path_level, c.learning_path_order
 from public.contents c
 join public.profiles p on p.id = c.author_id
 left join (
