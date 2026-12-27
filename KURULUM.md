@@ -2,6 +2,8 @@
 
 Site iki modda çalışır. `index.html` içinde Supabase ayarları boşsa **demo mod** (veriler tarayıcıda, örnek içerikli), doluysa **canlı mod** (veriler Supabase'de) açılır.
 
+Jüri ve pilot sürümünde `index.html` içindeki `FEATURES` ayarları DM ve Hobi defterini varsayılan olarak kapatır; bu, mevcut veritabanı tablolarını değiştirmez.
+
 ## 1. Proje oluştur
 1. supabase.com'da hesap aç, **New project** de.
 2. Bölge olarak **Avrupa (Frankfurt)** seç. Çocukların verisi yurt dışında tutulur; bu, KVKK m.9 (yurt dışına aktarım) kapsamındadır. Aydınlatma metnine ve raporuna yaz.

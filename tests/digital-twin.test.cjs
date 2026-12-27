@@ -87,3 +87,11 @@ test('parallel question forms require five complete A/B pairs', () => {
   assert.equal(context.validParallelQuestions(questions.slice(1)), false);
   assert.equal(context.validParallelQuestions(questions.slice(0, 8)), false);
 });
+
+test('disabled pilot routes stay hidden while support remains enabled', () => {
+  const features = { dm: false, hobiDefteri: false, supportBox: true, community: true };
+  for (const route of ['dm', 'topluluk', 'konu-example', 'profil-example'])
+    assert.equal(context.featureRouteEnabled(route, features), false);
+  assert.equal(context.featureRouteEnabled('destek', features), true);
+  assert.equal(context.featureRouteEnabled('kesfet', features), true);
+});
