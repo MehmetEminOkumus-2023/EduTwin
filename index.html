@@ -71,6 +71,20 @@ textarea{min-height:110px;resize:vertical} label{display:block;font-weight:500;m
 .chip[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
 .score{font:700 1.7rem var(--font-d);font-variant-numeric:tabular-nums}
 .bar{height:9px;background:var(--line);border-radius:9px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--brand)}
+.twin-layout{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(280px,1.2fr);gap:18px;align-items:center}
+.twin-tree{display:block;width:min(100%,360px);height:auto;margin:0 auto;color:var(--brand)}
+.twin-trunk{fill:none;stroke:currentColor;stroke-width:15;stroke-linecap:round}
+.twin-limb{fill:none;stroke-width:7;stroke-linecap:round}
+.twin-twig{fill:none;stroke-width:2.5;stroke-linecap:round}
+.twin-leaf{stroke:var(--surface);stroke-width:1.5}
+.twin-areas{display:grid;gap:10px}
+.twin-area{border:1px solid var(--line);border-left:5px solid var(--twin-color);border-radius:7px;padding:12px;background:var(--surface)}
+.twin-area h4{font:600 1rem var(--font-d);margin:0}
+.twin-branch-list{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:5px}
+.twin-branch-list li{display:flex;justify-content:space-between;gap:10px;align-items:baseline;border-top:1px solid var(--line);padding-top:5px}
+.twin-branch-list li:before{content:"";flex:0 0 12px;height:2px;background:var(--twin-color);border-radius:2px}
+.twin-branch-list li span:first-of-type{flex:1}
+@media(max-width:700px){.twin-layout{grid-template-columns:1fr}.twin-tree{max-width:300px}}
 .slide{background:var(--soft);border-radius:12px;padding:28px 22px;min-height:150px;font-size:1.15rem;display:flex;align-items:center}
 .q{border-top:1px solid var(--line);padding:12px 0}.q:first-child{border:0}
 .opt{display:flex;gap:8px;align-items:flex-start;margin:4px 0;font-weight:400}.opt input{width:auto;margin-top:5px}
@@ -134,6 +148,23 @@ const C_LEVELS=[
 function creatorLevel(nc,na,score){ let lv=-1; C_LEVELS.forEach((l,i)=>{ if(nc>=l.contents&&na>=l.attempts&&score>=l.score) lv=i; }); return lv; }
 const U_LEVELS=[{name:'Meraklı',xp:0},{name:'Çırak',xp:50},{name:'Kâşif',xp:150},{name:'Akran Rehber',xp:300}];
 function userLevel(xp){ let lv=0; U_LEVELS.forEach((l,i)=>{ if(xp>=l.xp) lv=i; }); return lv; }
+const TWIN_MIN_EVIDENCE=3;
+function twinAreaLevel(completions,meanPost){
+  if(!completions)return {name:'Tohum',note:'Bu alanda henüz tamamlanmış eğitim yok.'};
+  if(completions<TWIN_MIN_EVIDENCE)
+    return {name:'Gözlem aşaması',note:`Alan göstergesi için ${Math.max(0,TWIN_MIN_EVIDENCE-completions)} farklı eğitim daha tamamla.`};
+  if(meanPost===null)return {name:'Veri eksik',note:'Son-test sonucu bulunamadı.'};
+  const name=meanPost<0.6?'Temeller güçleniyor':meanPost<0.8?'Gelişiyor':'Güçlü';
+  return {name,note:`${completions} farklı eğitimin son-test ortalaması.`};
+}
+function completedTwinCourses(contents,done,category){
+  const seen=new Set();
+  return contents.filter(c=>{
+    if(c.cat!==category||c.status!=='onaylı'||!done[c.id]||seen.has(c.id))return false;
+    seen.add(c.id);
+    return true;
+  });
+}
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function pearson(x,y){const mx=avg(x),my=avg(y);let sxy=0,sx=0,sy=0;for(let i=0;i<x.length;i++){sxy+=(x[i]-mx)*(y[i]-my);sx+=(x[i]-mx)**2;sy+=(y[i]-my)**2}return sxy/Math.sqrt(sx*sy)}
 function simulate(seed,N){
@@ -387,7 +418,8 @@ async function refresh(){
     SB.from('community_profiles').select('*').order('nick'),
     SB.from('social_posts').select('*').eq('status','published').order('created_at',{ascending:false}).limit(100),
     SB.from('dm_threads').select('*').or(`participant_a.eq.${uid},participant_b.eq.${uid}`).order('created_at',{ascending:false}),
-    SB.from('user_blocks').select('*').or(`blocker_id.eq.${uid},blocked_id.eq.${uid}`)
+    SB.from('user_blocks').select('*').or(`blocker_id.eq.${uid},blocked_id.eq.${uid}`),
+    SB.from('learning_completions').select('content_id,pre,post').eq('user_id',uid)
   );
   const res=await Promise.all(q);
   const bad=res.find(r=>r.error);if(bad)throw bad.error;
@@ -424,6 +456,7 @@ async function refresh(){
   else{
     const me=mapProfile(prof,cons);
     (res[2].data||[]).forEach(a=>{me.done[a.content_id]={pre:a.pre,post:a.post}});
+    (res[10].data||[]).forEach(a=>{me.done[a.content_id]={pre:a.pre,post:a.post}});
     (res[3].data||[]).forEach(r=>{me.reviewed[r.content_id]=1});
     me.xp=res[4].data?+res[4].data.xp:0;
     S.me=me;S.students=[me];S.session={role:'ogrenci',nick:me.nick};
@@ -640,9 +673,17 @@ async function flowAction(act){
     let xp=10;const g=hake(flow.pre,post);if(g!==null&&g>0)xp+=5;
     if(!S.me.done[c.id]){
       if(SB){
-        if(counted){const {error}=await SB.from('attempts').insert({content_id:c.id,pre:flow.pre,post});if(error)return toast(sbMsg(error));await refresh()}
-        else{S.me.done[c.id]={pre:flow.pre,post};xp=0}
-      }else{S.me.done[c.id]={pre:flow.pre,post};S.me.xp+=xp;if(counted)c.attempts.push([flow.pre,post]);save()}
+        if(c.status==='onaylı'){
+          const {error}=await SB.rpc('record_learning_completion',{p_content_id:c.id,p_pre:flow.pre,p_post:post});
+          if(error)return toast(sbMsg(error));
+          await refresh();
+          if(!counted)xp=0;
+        }else{S.me.done[c.id]={pre:flow.pre,post};xp=0}
+      }else{
+        S.me.done[c.id]={pre:flow.pre,post};
+        if(counted){S.me.xp+=xp;c.attempts.push([flow.pre,post])}else xp=0;
+        save();
+      }
     }
     flow.res={...S.me.done[c.id],xpGain:xp};flow.stage='bitti'}
   else if(act==='review'){
@@ -724,6 +765,51 @@ function viewSeviye(){
     if(nx2)h+=`<p class="muted">Sonraki seviye (${nx2.name}) için:</p><ul class="clean muted"><li>${nx2.contents} onaylı içerik (şu an ${cr.nc})</li><li>${nx2.attempts} öğrenme denemesi (şu an ${cr.att})</li><li>${nx2.score} puan (şu an ${fmt(cr.score,1)})</li></ul>`;
   }
   h+=`</div></div>`;
+  const twinAreas=[
+    {key:'ders',label:CATS.ders,color:'#3E6A52',curve:[[175,238],[118,204],[64,80]]},
+    {key:'hobi',label:CATS.hobi,color:'#C96B73',curve:[[185,238],[242,204],[296,80]]},
+    {key:'spor',label:CATS.spor,color:'#528D98',curve:[[174,196],[138,120],[132,38]]},
+    {key:'kisisel',label:CATS.kisisel,color:'#76521A',curve:[[186,196],[222,120],[228,38]]}
+  ].map(area=>{
+    const lessons=completedTwinCourses(S.contents,S.me.done,area.key);
+    const scores=lessons.map(c=>Number(S.me.done[c.id].post)).filter(Number.isFinite);
+    const meanPost=scores.length?avg(scores):null;
+    return {...area,lessons,meanPost,level:twinAreaLevel(lessons.length,meanPost)};
+  });
+  const twinTotal=twinAreas.reduce((n,area)=>n+area.lessons.length,0);
+  const treeCurves=twinAreas.filter(area=>area.lessons.length).map(area=>{
+    const [[sx,sy],[cx,cy],[ex,ey]]=area.curve;
+    return `<path class="twin-limb" d="M${sx} ${sy} Q${cx} ${cy} ${ex} ${ey}" stroke="${area.color}"/>`;
+  }).join('');
+  const treeLeaves=twinAreas.map(area=>{
+    const [[sx,sy],[cx,cy],[ex,ey]]=area.curve;
+    return area.lessons.map((_,index)=>{
+      const t=(index+1)/(area.lessons.length+1),u=1-t;
+      const x=u*u*sx+2*u*t*cx+t*t*ex,y=u*u*sy+2*u*t*cy+t*t*ey;
+      const dx=2*u*(cx-sx)+2*t*(ex-cx),dy=2*u*(cy-sy)+2*t*(ey-cy),length=Math.hypot(dx,dy)||1;
+      const side=index%2?1:-1,nx=-dy/length*side,ny=dx/length*side;
+      const lx=x+nx*13,ly=y+ny*13,angle=Math.atan2(ny,nx)*180/Math.PI;
+      return `<path class="twin-twig" d="M${x.toFixed(1)} ${y.toFixed(1)} L${lx.toFixed(1)} ${ly.toFixed(1)}" stroke="${area.color}"/><ellipse class="twin-leaf" cx="${(lx+nx*3).toFixed(1)}" cy="${(ly+ny*3).toFixed(1)}" rx="5" ry="3" transform="rotate(${angle.toFixed(1)} ${(lx+nx*3).toFixed(1)} ${(ly+ny*3).toFixed(1)})" fill="${area.color}"/>`;
+    }).join('');
+  }).join('');
+  h+=`<section class="panel" style="margin-top:14px"><h3>Öğrenme ağacım · Dijital ikiz</h3>
+    <p class="muted">Tamamladığın her farklı onaylı eğitim, ağacında bir dal olarak görünür. Ağaç ve alan göstergeleri yalnızca bu kişisel ekranda gösterilir.</p>
+    <div class="twin-layout"><figure style="margin:0"><svg class="twin-tree" viewBox="0 0 360 310" role="img" aria-labelledby="twin-title twin-desc">
+      <title id="twin-title">Kişisel öğrenme ağacı</title><desc id="twin-desc">${twinTotal} tamamlanmış eğitim dalı.</desc>
+      <path class="twin-trunk" d="M180 294 C164 254 194 222 180 184 C166 146 188 104 180 58"/>
+      <path d="M180 292 Q145 286 126 274 M181 291 Q213 283 231 270 M179 292 Q166 282 160 268" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+      ${treeCurves}${treeLeaves}
+    </svg><figcaption class="muted" style="text-align:center">${twinTotal} eğitim dalı · Her farklı eğitim yalnızca bir dal ekler.</figcaption></figure>
+    <div class="twin-areas">${twinAreas.map(area=>{
+      const completionCount=area.lessons.length;
+      const scoreText=area.meanPost===null?'':` · Son-test ortalaması %${fmt(area.meanPost*100,1)}${completionCount<TWIN_MIN_EVIDENCE?' · ön gösterge':''}`;
+      return `<section class="twin-area" style="--twin-color:${area.color}"><div class="row" style="justify-content:space-between"><h4>${esc(area.label)}</h4><span class="tag">${esc(area.level.name)}</span></div>
+        <p class="muted">${completionCount} eğitim dalı · ${esc(area.level.note)}${esc(scoreText)}</p>
+        ${completionCount<TWIN_MIN_EVIDENCE?`<div class="bar" role="progressbar" aria-label="${esc(area.label)} alan seviyesi için eğitim gözlemi" aria-valuemin="0" aria-valuemax="${TWIN_MIN_EVIDENCE}" aria-valuenow="${completionCount}"><i style="width:${completionCount/TWIN_MIN_EVIDENCE*100}%"></i></div>`:''}
+        ${completionCount?`<ul class="twin-branch-list">${area.lessons.map(c=>`<li><span>${esc(c.title)}</span><span class="muted">%${fmt(Number(S.me.done[c.id].post)*100)}</span></li>`).join('')}</ul>`:''}
+      </section>`;
+    }).join('')}</div></div>
+    <p class="muted" style="margin-top:12px">Alan seviyesi, en az ${TWIN_MIN_EVIDENCE} farklı eğitim tamamlanınca son-test ortalamasına göre gösterilir: %60 altı “Temeller güçleniyor”, %60–79 “Gelişiyor”, %80 ve üzeri “Güçlü”. Daha az eğitimde sonuç yalnızca ön göstergedir; bu puan akademik ustalık kanıtı değildir. Tekrarlar yeni dal oluşturmaz.</p></section>`;
   if(isCreator()){const mine=S.contents.filter(c=>c.author===S.me.nick);
     h+=`<div class="panel" style="margin-top:14px"><h3>İçeriklerim</h3>${mine.length?`<div class="scroll"><table><tr><th>İçerik</th><th>Durum</th><th>Deneme</th><th>Ort. kazanç</th></tr>${mine.map(c=>{const s=contentScore(c);return `<tr><td>${esc(c.title)}</td><td>${c.status}</td><td>${statsOf(c).nAll}</td><td>${fmt(s.meanG,2)}</td></tr>`}).join('')}</table></div>`:'<p class="muted">Henüz içeriğin yok.</p>'}</div>`;}
   h+=`<div class="panel" style="margin-top:14px"><h3>Üreticiler</h3><div class="scroll"><table><tr><th>Takma ad</th><th>Seviye</th><th>İçerik</th><th>Deneme</th><th>Öğrenme Etkisi</th></tr>${authors().map(a=>{const x=creatorOf(a);return `<tr><td>${esc(a)}</td><td>${x.lv>=0?C_LEVELS[x.lv].name:'–'}</td><td>${x.nc}</td><td>${x.att}</td><td>${fmt(x.score,1)}</td></tr>`}).join('')}</table></div><p class="muted">Sıralama yapılmaz. Yarış yerine yeterlilik göstermek için yalnızca seviye ve puan gösterilir.</p></div>`;
@@ -1157,6 +1243,7 @@ function viewYontem(){
   <tr><td>Ana alan / tema</td><td>Yazılım; tematik alan E-Öğrenme</td></tr>
   <tr><td>Yazılım geliştirme modeli</td><td>Artımlı ve yinelemeli: çekirdek akış, puanlama, onay akışı, kullanılabilirlik düzeltmeleri</td></tr>
   <tr><td>Süreç bulguları</td><td>Gereksinim listesi, sürüm notları ve hata kayıtları tutulmalı (Ekler)</td></tr>
+  <tr><td>Dijital ikiz</td><td>Her farklı, onaylı eğitim bir dal; alan göstergesi en az 3 eğitimden sonraki ortalama son-test sonucuna göre verilir. Eşikler pilot verisiyle doğrulanmalıdır.</td></tr>
   <tr><td>Test ve performans</td><td>Puanlama fonksiyonu birim testleri, simülasyon, pilot uygulama</td></tr>
   <tr><td>Kullanılabilirlik</td><td>SUS anketi ve gözlem; pilotta ön/son test verisi</td></tr>
   <tr><td>Etik ve izinler</td><td>Veli onamı, gönüllü katılım formu; MEB öğrencileriyle çalışılıyorsa Araştırma Uygulama İzni</td></tr>

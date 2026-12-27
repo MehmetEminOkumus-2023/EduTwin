@@ -11,6 +11,7 @@ Arayüz: `index.html`. Demo modunda sunucu gerekmez; tarayıcıda açılır ve v
 - Akran yorumları: dersi tamamlayanlar yazar; yorumlar onay kuyruğundan geçer ve bildirilebilir
 - Hobi defteri: anında yayımlanan konu başlıkları, yanıtlar, bildirme ve moderatör denetimi
 - Profiller: takma ad, topluluk paylaşımları, XP/seviye ve üretici öğrenme puanı; e-posta ve yaş gizli
+- Dijital ikiz ağacı: tamamlanan her farklı, onaylı eğitim kişisel ağaca bir dal ekler; alan göstergeleri son-test sonuçlarından türetilir
 - DM: önce tek mesajlı istek, alıcı kabul edince sohbet; engelleme, bildirme ve moderatör inceleme kuyruğu
 - Destek kutusu: öğrenci ile moderatör arasında ayrı, özel ve kayıtlı görüşme
 - Öğrenme Etkisi Puanı: beğeniye değil, akranların öğrenme kazancına (Hake g) ve akran değerlendirmesine dayanır
@@ -29,9 +30,10 @@ Arayüz: `index.html`. Demo modunda sunucu gerekmez; tarayıcıda açılır ve v
 - Örnek içerikler ve puanlar uydurmadır; simülasyon sentetik veridir.
 - EduBot giriş yapabilen bir Auth hesabı değil, takma adı rezerve edilmiş ve açıkça yapay zekâ olarak etiketlenen sistem yazarıdır. Akif, botun kurgusal anlatıcı karakteridir. Ders slaytları yapay zekâ tarafından hazırlanmıştır; fotosentez dersindeki İngilizce CrashCourse videosu yalnızca tamamlayıcı, harici YouTube kaynağıdır.
 - Örnek içerikler 5'er soruluk ön/son test kullanır; gerçek sınavlarda madde kalitesini ve ölçme geçerliğini ayrıca değerlendirin.
+- Dijital ikiz alan göstergesi en az üç farklı eğitimden sonraki ortalama son-test sonucunu kullanır; daha az veride yalnızca gözlem aşaması gösterilir. Eşikler pilot verisiyle doğrulanmadan akademik yeterlik veya ustalık ölçüsü sayılmaz.
 - Aydınlatma ve rıza metinleri taslaktır; topluluk ve DM özellikleriyle birlikte 5651/KVKK kapsamı için hukuki görüş alın.
 - Akran DM'leri istek-onay, engelleme ve bildirme içerir. Konular anında yayımlanır; üretimde yeterli moderasyon kapasitesi ve istek/sıklık sınırları belirlenmeden gerçek öğrencilerle açmayın.
 - 2204 için proje başvuruda tamamlanmış olmalı; öğrencilerle uygulama yapılacaksa MEB Araştırma Uygulama İzni ve veli onamı gerekir.
 
 ## Sonraki adımlar
-Arka uç (kimlik doğrulama, veritabanı), birim testleri, SUS kullanılabilirlik anketi, pilot uygulama ve rapor.
+Dijital ikiz göstergesini pilotta doğrulama, Supabase için `supabase/digital-twin-migration.sql` migration'ını uygulama, birim testleri (`node --test tests/digital-twin.test.cjs`), SUS kullanılabilirlik anketi, izinli pilot uygulama ve rapor.

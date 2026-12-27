@@ -1,0 +1,38 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const pureCode = html.match(/\/\/<PURE>([\s\S]*?)\/\/<\/PURE>/);
+assert.ok(pureCode, 'index.html should expose its pure calculation block');
+const context = vm.createContext({});
+vm.runInContext(pureCode[1], context);
+
+test('an area without completed training has no measured level', () => {
+  assert.equal(context.twinAreaLevel(0, null).name, 'Tohum');
+});
+
+test('fewer than three completed courses remain in observation stage', () => {
+  assert.equal(context.twinAreaLevel(2, 0.95).name, 'Gözlem aşaması');
+});
+
+test('area levels follow the documented post-test thresholds', () => {
+  assert.equal(context.twinAreaLevel(3, 0.59).name, 'Temeller güçleniyor');
+  assert.equal(context.twinAreaLevel(3, 0.6).name, 'Gelişiyor');
+  assert.equal(context.twinAreaLevel(3, 0.8).name, 'Güçlü');
+});
+
+test('each eligible completed course contributes one unique branch', () => {
+  const contents = [
+    { id: 'a', cat: 'ders', status: 'onaylı', author: 'peer' },
+    { id: 'a', cat: 'ders', status: 'onaylı', author: 'peer' },
+    { id: 'b', cat: 'ders', status: 'bekliyor', author: 'peer' },
+    { id: 'c', cat: 'ders', status: 'onaylı', author: 'student' },
+    { id: 'd', cat: 'hobi', status: 'onaylı', author: 'peer' }
+  ];
+  const done = { a: { post: 0.8 }, b: { post: 0.9 }, c: { post: 1 }, d: { post: 0.7 } };
+  const lessons = context.completedTwinCourses(contents, done, 'ders');
+  assert.deepEqual([...lessons].map(course => course.id), ['a', 'c']);
+});

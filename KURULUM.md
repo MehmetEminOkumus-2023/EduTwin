@@ -13,6 +13,7 @@ Site iki modda çalışır. `index.html` içinde Supabase ayarları boşsa **dem
 3. Hata çıkmazsa tablolar, güvenlik kuralları (RLS), görünümler ve fonksiyonlar kurulmuştur.
 4. Mevcut veritabanına özellikleri eklemek veya daha önce uygulanmış veli e-postası kayıt engelini kaldırmak için güncel `supabase/moderator-youtube-migration.sql` dosyasını çalıştır. Migration EduBot alanlarını, görsel atıflarını, yorum moderasyonunu, moderatör destek kutusunu, Hobi defteri, profil istatistikleri ve istek onaylı DM tablolarını kurar. Eski veli-onayı kayıtlarını silmez ve mevcut hesapların durumunu otomatik değiştirmez. Şema dosyasını var olan veritabanında tekrar çalıştırma.
 5. `supabase/email-login-migration.sql` eski e-posta girişi migration'ıdır; mevcut kurulumda birleşik migration'ın yerine geçmez.
+6. Dijital ikiz ağacı için `supabase/digital-twin-migration.sql` dosyasını çalıştır. Bu migration kişiye özel tamamlanma kayıtlarını ve güvenli kayıt fonksiyonunu ekler; eski `attempts` kayıtlarını ağaca aktarır. Tekrarlanabilir şekilde tasarlanmıştır.
 
 ## 3. Giriş ayarları
 **Authentication > Providers > Email** bölümünde:
@@ -44,12 +45,13 @@ const SUPABASE_URL='https://XXXX.supabase.co', SUPABASE_ANON_KEY='eyJ...';
 4. `EduBot` giriş yapabilen bir Auth hesabı değildir; Akif karakteriyle sunulan, takma adı başkalarının kaydına kapatılmış yapay zekâ sistem yazarıdır. İçerik kartlarında yapay zekâ etiketi görünür. Videolar gerçek kayıt değil, uygulamanın slayt akışında sunulan özgün metin senaryolarıdır.
 
 ## 7. Yayınla
-Önce veritabanı migration'ını ve EduBot seed dosyasını çalıştır, sonra yeni arayüzü Vercel veya başka bir statik barındırıcıya yükle. Böylece eski veritabanı kayıt tetikleyicisiyle yeni kayıt formu arasında sürüm uyumsuzluğu oluşmaz. Supabase'de **Authentication > URL Configuration** bölümüne site adresini ekle.
+Önce veritabanı migration'larını (dijital ikiz migration'ı dahil) ve EduBot seed dosyasını çalıştır, sonra yeni arayüzü Vercel veya başka bir statik barındırıcıya yükle. Böylece eski veritabanı kayıt tetikleyicisiyle yeni kayıt formu arasında sürüm uyumsuzluğu oluşmaz. Supabase'de **Authentication > URL Configuration** bölümüne site adresini ekle.
 
 ## Nasıl çalışır
 - **Öğrenci:** takma ad, yaş (en az 15; veritabanı 15 altını reddeder), sınıf, e-posta ve parola ile kayıt olur. 18 yaş altı için veli e-postası veya e-posta onayı istenmez; hesap yine moderatör onayını bekler. `EduBot` takma adı rezerve edilmiştir.
 - **Üretici başvurusu:** aydınlatma, ayrı açık rıza ve (18 altı için) veli bilgisi alınır. Veli onayı, imzalı form teslim edildikten sonra moderatör tarafından kaydedilir. Ardından moderatör rütbeyi onaylar. Tüm adımlar `consents` tablosunda zaman damgalı tutulur.
 - **Puan:** `contents_feed` görünümü her içerik için öğrenme kazancı ve değerlendirme istatistiklerini hesaplar. Başkalarının tekil deneme satırları kimseye açılmaz. XP sunucuda (`my_xp`) hesaplanır, öğrenci değiştiremez.
+- **Dijital ikiz:** her onaylı eğitim için öğrenciye özel tamamlanma satırı tutulur; kayıtlar `record_learning_completion` fonksiyonuyla yazılır. Öğrenci yalnızca kendi ağacını okuyabilir; başka öğrencilerin tamamlanma kayıtları açılmaz. Üretici puanına yalnızca başka öğrencilerin eğitimlerindeki denemeler katılır.
 - **Moderatör başvurusu:** giriş ekranından e-posta, parola, 50–3000 karakterlik özet ve en çok 5 MB PDF/DOC/DOCX CV gönderilir. CV'ler özel `moderator-cvs` deposunda saklanır; yalnızca başvuru sahibi ve moderatörler erişebilir. Onay, Auth kullanıcısına moderatör profili verir.
 - **Video bağlantısı:** içerik üreticileri video içeriklerine isteğe bağlı YouTube bağlantısı ekleyebilir. Oynatıcı gizlilik geliştirilmiş YouTube alan adını kullanır.
 - **Görseller:** EduTwin çizimleri `assets/lessons/` içindedir. Üreticiler HTTPS görsel URL'si, alternatif açıklama ve kaynak/atıf girebilir; harici görselin sunucusuna istek gidebileceğini unutmayın.

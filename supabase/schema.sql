@@ -93,6 +93,15 @@ create table public.attempts (
   primary key (user_id, content_id)            -- yalnızca ilk deneme sayılır
 );
 
+create table public.learning_completions (
+  user_id uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  content_id uuid not null references public.contents(id) on delete cascade,
+  pre double precision not null check (pre between 0 and 1),
+  post double precision not null check (post between 0 and 1),
+  created_at timestamptz not null default now(),
+  primary key (user_id, content_id)
+);
+
 create table public.reviews (
   user_id uuid not null default auth.uid() references public.profiles(id) on delete cascade,
   content_id uuid not null references public.contents(id) on delete cascade,
@@ -244,6 +253,35 @@ create function public.is_creator() returns boolean language sql stable security
     where id = auth.uid() and status = 'onaylı' and creator_status = 'aktif'
   )
 $$;
+create function public.record_learning_completion(p_content_id uuid, p_pre double precision, p_post double precision)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  content_author uuid;
+begin
+  if auth.uid() is null or not exists(
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'ogrenci' and status = 'onaylı'
+  ) then
+    raise exception 'onaylı öğrenci oturumu gerekli';
+  end if;
+  if p_pre is null or p_pre not between 0 and 1 or p_post is null or p_post not between 0 and 1 then
+    raise exception 'test puanları 0 ile 1 arasında olmalı';
+  end if;
+  select author_id into content_author
+  from public.contents
+  where id = p_content_id and status = 'onaylı';
+  if not found then raise exception 'onaylı eğitim bulunamadı'; end if;
+
+  insert into public.learning_completions(user_id, content_id, pre, post)
+  values (auth.uid(), p_content_id, p_pre, p_post)
+  on conflict (user_id, content_id) do nothing;
+
+  if content_author <> auth.uid() then
+    insert into public.attempts(user_id, content_id, pre, post)
+    values (auth.uid(), p_content_id, p_pre, p_post)
+    on conflict (user_id, content_id) do nothing;
+  end if;
+end $$;
 
 -- ========== Kayıt tetikleyicisi: auth.users -> profiles ==========
 create function public.handle_new_user() returns trigger language plpgsql security definer set search_path = public as $$
@@ -340,6 +378,9 @@ create policy attempts_insert on public.attempts for insert to authenticated
     user_id = auth.uid() and public.is_active()
     and exists(select 1 from public.contents c where c.id = content_id and c.status = 'onaylı' and c.author_id <> auth.uid())
   );
+alter table public.learning_completions enable row level security;
+create policy learning_completions_select on public.learning_completions for select to authenticated
+  using (user_id = auth.uid());
 
 create policy reviews_select on public.reviews for select to authenticated
   using (user_id = auth.uid() or public.is_mod());
@@ -825,6 +866,10 @@ grant select, update on public.profiles to service_role;
 grant select, insert, update on public.parent_consent_requests to service_role;
 grant select, insert, update, delete on public.contents to authenticated;
 grant insert on public.attempts, public.reviews to authenticated;
+revoke all on public.learning_completions from public, anon, authenticated;
+grant select on public.learning_completions to authenticated;
+revoke execute on function public.record_learning_completion(uuid,double precision,double precision) from public, anon;
+grant execute on function public.record_learning_completion(uuid,double precision,double precision) to authenticated;
 grant select on public.contents_feed, public.my_xp to authenticated;
 
 revoke execute on function public.apply_creator(text,text), public.revoke_creator(),
