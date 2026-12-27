@@ -67,3 +67,13 @@ test('course progress handles completion and an empty course', () => {
   assert.equal(progress.percent, 33);
   assert.equal(context.learningPathProgress([], {}).percent, 0);
 });
+
+test('demo answer scoring preserves its local-only correct-answer behavior', () => {
+  const result = context.scoreDemoAnswers(
+    [{ a: 2 }, { a: 0 }, { a: 1 }],
+    [2, 1, 1]
+  );
+  assert.equal(result.score, 2 / 3);
+  assert.deepEqual([...result.correctness], [true, false, true]);
+  assert.throws(() => context.scoreDemoAnswers([{ a: 0 }], []), error => error.name === 'RangeError');
+});

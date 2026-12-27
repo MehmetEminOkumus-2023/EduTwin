@@ -139,6 +139,12 @@ function learningPathProgress(lessons,done){
   const total=lessons.length,completed=lessons.filter(lesson=>done[lesson.id]).length;
   return {total,completed,percent:total?Math.round(completed/total*100):0};
 }
+function scoreDemoAnswers(questions,answers){
+  if(!Array.isArray(questions)||!Array.isArray(answers)||questions.length!==answers.length||!questions.length)
+    throw new RangeError('Question and answer counts must match');
+  const correctness=questions.map((question,index)=>answers[index]===question.a);
+  return {score:correctness.filter(Boolean).length/correctness.length,correctness};
+}
 function groupLearningPaths(contents){
   const groups=new Map();
   contents.filter(c=>c.status==='onaylı'&&c.learningPathSlug).forEach(c=>{
@@ -212,7 +218,7 @@ const FRAMEWORK_FOCUSES={
 };
 const LEARNING_PATH_LEVELS={baslangic:'Başlangıç',orta:'Orta',ileri:'İleri'};
 const KEY='akran-atolyesi-v2';
-let moderatorApps=[];
+let moderatorApps=[],moderatorAnswerKeys=[];
 let activeComments=[],commentsLoadedFor=null,commentsLoadingFor=null;
 let moderatorComments=[],moderatorReports=[],supportThreads=[],supportMessages=[],selectedSupportThread=null;
 let communityProfiles=[],socialPosts=[],socialReplies=[],socialReports=[],dmThreads=[],dmMessages=[],dmReports=[],userBlocks=[];
@@ -421,7 +427,7 @@ function mapProfile(p,cons){
       log:cons.filter(r=>r.user_id===p.id).map(r=>`${KIND[r.kind]||r.kind} · ${trDate(r.created_at)}${r.note?' · '+r.note:''}`)}};
 }
 async function refresh(){
-  S.session=null;S.me=null;S.students=[];S.contents=[];moderatorApps=[];
+  S.session=null;S.me=null;S.students=[];S.contents=[];moderatorApps=[];moderatorAnswerKeys=[];
   moderatorComments=[];moderatorReports=[];supportThreads=[];supportMessages=[];selectedSupportThread=null;
   communityProfiles=[];socialPosts=[];socialReplies=[];socialReports=[];dmThreads=[];dmMessages=[];dmReports=[];userBlocks=[];
   selectedSocialPost=null;loadedRepliesFor=null;loadingRepliesFor=null;selectedDmThread=null;loadedDmFor=null;loadingDmFor=null;dmTargetId=null;
@@ -440,6 +446,7 @@ async function refresh(){
     q.push(SB.from('support_threads').select('id,student_id,status,created_at').order('created_at',{ascending:false}));
     q.push(SB.from('social_reports').select('*').eq('status','pending').order('created_at',{ascending:false}));
     q.push(SB.from('dm_reports').select('*').eq('status','pending').order('created_at',{ascending:false}));
+    q.push(SB.from('content_answer_keys').select('content_id,answer_key'));
   }
   else q.push(
     SB.from('attempts').select('content_id,pre,post').eq('user_id',uid),
@@ -470,6 +477,7 @@ async function refresh(){
     supportThreads=res[6].data||[];
     socialReports=res[7].data||[];
     dmReports=res[8].data||[];
+    moderatorAnswerKeys=res[9].data||[];
     await Promise.all([
       ...socialReports.map(async r=>{
         const table=r.post_id?'social_posts':'social_replies',id=r.post_id||r.reply_id;
@@ -677,7 +685,10 @@ function viewLearningPath(slug){
 /* ---------- İçerik akışı: ön test, içerik, son test ---------- */
 let flow=null;
 const preIdx=c=>c.questions.map((_,i)=>i).filter(i=>i%2===0), postIdx=c=>c.questions.map((_,i)=>i).filter(i=>i%2===1);
-function qHtml(c,idxs,name){return idxs.map((i,n)=>{const q=c.questions[i];return `<div class="q"><strong>${n+1}. ${esc(q.q)}</strong>${q.o.map((o,k)=>`<label class="opt"><input type="radio" name="${name}${i}" value="${k}"> <span>${esc(o)}</span></label>`).join('')}</div>`}).join('')}
+const isParallelForm=c=>c.questions.some(q=>q.form==='A'||q.form==='B');
+const legacyFormQuestions=(c,phase)=>c.questions.filter((_,i)=>i%2===(phase==='pre'?0:1));
+const testQuestionCount=c=>isParallelForm(c)?c.questions.filter(q=>q.form==='A').length:preIdx(c).length;
+function qHtml(questions,name){return questions.map((q,i)=>`<div class="q"><strong>${i+1}${q.form?` · Form ${esc(q.form)}`:''}. ${esc(q.q)}</strong>${q.o.map((o,k)=>`<label class="opt"><input type="radio" name="${name}${i}" value="${k}"> <span>${esc(o)}</span></label>`).join('')}</div>`).join('')}
 async function ensureComments(contentId){
   if(commentsLoadedFor===contentId||commentsLoadingFor===contentId)return;
   commentsLoadingFor=contentId;
@@ -711,18 +722,18 @@ function viewContent(id){
   const own=c.author===S.me.nick, done=S.me.done[id];
   const course=c.learningPathSlug?learningPaths().find(x=>x.learningPathSlug===c.learningPathSlug):null;
   const courseBack=course?`<p><a href="#kurs-${encodeURIComponent(course.learningPathSlug)}">← ${esc(course.learningPathTitle)}</a></p>`:'<p><a href="#kesfet">← Keşfet</a></p>';
-  if(!flow||flow.id!==id) flow={id,stage:done?'bitti':'giris',slide:0,pre:null,post:null,res:done||null};
+  if(!flow||flow.id!==id) flow={id,stage:done?'bitti':'giris',slide:0,pre:null,post:null,preQuestions:[],postQuestions:[],correctness:[],res:done||null};
   const image=safeImageUrl(c.imageUrl);
   const visual=image?`<figure class="lesson-visual"><img src="${esc(image)}" alt="${esc(c.imageAlt||c.title)}" loading="lazy"><figcaption>${esc(c.imageCredit||'Eğitim görseli')}</figcaption></figure>`:'';
   const goal=c.learningOutcome
     ?`<div class="panel"><h3>Bu eğitimin öğrenme hedefi</h3><p>${esc(c.learningOutcome)}</p><span class="tag">${esc(FRAMEWORK_FOCUSES[c.frameworkFocus]||'Maarif bileşeni belirtilmedi')}</span><p class="note">Maarif odağı içerik üreticisinin beyanıdır; resmî program kazanımı veya MEB onayı anlamına gelmez.</p></div>`
     :'<div class="panel"><p class="note">Bu içerikte açık bir öğrenme hedefi belirtilmemiştir. Test sonuçları hedef bazında yorumlanamaz.</p></div>';
   const head=`${courseBack}<div><span class="tag">${course?'Ders metni':TYPES[c.type]}</span><span class="tag">${esc(CATS[c.cat])}</span>${course?`<span class="tag">${esc(LEARNING_PATH_LEVELS[course.learningPathLevel]||'')}</span><span class="tag">Ders ${c.learningPathOrder}/${course.lessons.length}</span>`:''}</div><h2 style="margin-top:8px">${esc(c.title)}</h2><p class="muted">${c.author==='EduBot'?'EduBot · Akif karakterli yapay zekâ içerik üreticisi':`${esc(c.author)} tarafından hazırlandı`}${c.sample?' · örnek içerik':''}</p>${visual}${goal}`;
-  if(flow.stage==='giris') return head+`<div class="panel"><p>${esc(c.summary)}</p><p class="muted">Akış: ön test (${preIdx(c).length} soru), içerik, son test (${postIdx(c).length} soru). Ön ve son testteki sorular farklıdır, böylece aynı soruyu ezberlemezsin. Fark, üreticinin öğrenme etkisini oluşturur.</p>
+  if(flow.stage==='giris') return head+`<div class="panel"><p>${esc(c.summary)}</p><p class="muted">Akış: ön test (${testQuestionCount(c)} soru), içerik, son test (${testQuestionCount(c)} soru). ${isParallelForm(c)?'Ön ve son test için paralel A/B formları kullanılır.':'Eski biçim: soru havuzu sırayla ön ve son teste bölünür.'}</p>${isParallelForm(c)?'':'<span class="tag">Eski biçim</span>'}
    ${own?'<p class="note">Bu senin içeriğin. Kendi içeriğindeki denemeler üretici puanına katılmaz.</p>':''}
    ${c.status!=='onaylı'?'<p class="note">Bu içerik moderasyon onayı bekliyor, denemeler puana katılmaz.</p>':''}
    <button data-go="pre">Ön teste başla</button></div>`;
-  if(flow.stage==='pre') return head+`<div class="panel"><h3>Ön test</h3>${qHtml(c,preIdx(c),'p')}<button data-go="content" id="sub">Ön testi bitir</button></div>`;
+  if(flow.stage==='pre') return head+`<div class="panel"><h3>Ön test ${flow.preForm?`· Form ${esc(flow.preForm)}`:''}</h3>${qHtml(flow.preQuestions,'p')}<button data-go="content" id="sub">Ön testi bitir</button></div>`;
   if(flow.stage==='content'){
     let body;
     if(c.type==='video'){const n=c.body.length;body=`${c.file?`<video controls src="${c.file}" style="width:100%;border-radius:10px;margin-bottom:10px"></video>`:''}${c.youtubeId&&/^[A-Za-z0-9_-]{11}$/.test(c.youtubeId)?`<iframe src="https://www.youtube-nocookie.com/embed/${c.youtubeId}" title="${esc(c.title)}" style="width:100%;aspect-ratio:16/9;border:0;border-radius:10px;margin-bottom:10px" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe><p class="muted"><a href="https://www.youtube.com/watch?v=${c.youtubeId}" target="_blank" rel="noopener noreferrer">Videoyu YouTube'da aç</a></p>`:''}<div class="slide" aria-live="polite">${esc(c.body[flow.slide])}</div>
@@ -732,11 +743,13 @@ function viewContent(id){
     else body=`${String(c.body).split('\n\n').map(p=>`<p>${esc(p)}</p>`).join('')}<button data-go="post">Son teste geç</button>`;
     return head+`<div class="panel"><h3>${c.type==='test'?'Çözüm anlatımı':'İçerik'}</h3>${body}</div>`;
   }
-  if(flow.stage==='post') return head+`<div class="panel"><h3>Son test</h3>${qHtml(c,postIdx(c),'s')}<button data-go="finish" id="sub">Sonucu gör</button></div>`;
+  if(flow.stage==='post') return head+`<div class="panel"><h3>Son test ${flow.postForm?`· Form ${esc(flow.postForm)}`:''}</h3>${qHtml(flow.postQuestions,'s')}<button data-go="finish" id="sub">Sonucu gör</button></div>`;
   const r=flow.res; const g=hake(r.pre,r.post);
   const nextLesson=course&&course.lessons.find(x=>x.learningPathOrder===c.learningPathOrder+1);
+  const correctness=flow.correctness.map((correct,index)=>`<li>Soru ${index+1}: ${correct?'Doğru':'Yanlış'}</li>`).join('');
   return head+`<div class="panel"><h3>Sonucun</h3><div class="cols"><div><div class="muted">Ön test</div><div class="score">%${fmt(r.pre*100)}</div></div><div><div class="muted">Son test</div><div class="score">%${fmt(r.post*100)}</div></div><div><div class="muted">Öğrenme kazancı</div><div class="score">${g===null?'–':fmt(g,2)}</div></div></div>
   <p class="muted" style="margin-top:10px">${g===null?'Ön testte tam puan aldığın için kazanç hesaplanmaz.':'Kazanç = (son − ön) / (1 − ön). Eksi değer, son testin ön testten kötü geçtiği anlamına gelir.'}</p>
+  ${correctness?`<h3>Son test yanıtları</h3><ol class="clean">${correctness}</ol>`:''}
   ${r.xpGain?`<p><strong>+${r.xpGain} XP</strong> kazandın.</p>`:''}
   ${course?`<div class="row"><a class="btn" href="#kurs-${encodeURIComponent(course.learningPathSlug)}">Kurs planına dön</a>${nextLesson?`<button data-open="${esc(nextLesson.id)}">Sonraki ders: ${esc(nextLesson.title)}</button>`:'<span class="tag">Kursun son dersi</span>'}</div>`:''}
   ${!S.me.done[id]?'':(S.me.reviewed&&S.me.reviewed[id]?'<p class="muted">Bu içeriği değerlendirdin.</p>':reviewForm())}
@@ -744,31 +757,59 @@ function viewContent(id){
 }
 function reviewForm(){const sel=n=>`<label for="${n}">${{rd:'Doğruluk',ra:'Anlaşılırlık',rk:'Kaynak ve özgünlük'}[n]}</label><select id="${n}">${[5,4,3,2,1].map(v=>`<option>${v}</option>`).join('')}</select>`;
   return `<h3 style="margin-top:14px">Akran değerlendirmesi</h3><p class="muted">1 (zayıf) ile 5 (çok iyi) arası puanla. Bu puan üreticinin skorunun %30'unu oluşturur.</p>${sel('rd')}${sel('ra')}${sel('rk')}<p><button data-go="review" style="margin-top:12px">Değerlendirmeyi gönder</button></p>`}
-function readAnswers(c,idxs,name){const ans=[];for(const i of idxs){const el=document.querySelector(`input[name="${name}${i}"]:checked`);if(!el)return null;ans.push(+el.value===c.questions[i].a)}return ans}
+function readAnswers(questions,name){const ans=[];for(let i=0;i<questions.length;i++){const el=document.querySelector(`input[name="${name}${i}"]:checked`);if(!el)return null;ans.push(+el.value)}return ans}
 async function flowAction(act){
   const c=S.contents.find(x=>x.id===flow.id);
-  if(act==='pre'){flow.stage='pre'}
-  else if(act==='content'){const a=readAnswers(c,preIdx(c),'p');if(!a)return toast('Tüm soruları yanıtla.');flow.pre=a.filter(Boolean).length/a.length;flow.stage='content'}
-  else if(act==='post'){flow.stage='post'}
+  if(act==='pre'){
+    if(SB){
+      const {data,error}=await SB.rpc('get_test_form',{p_content_id:c.id,p_phase:'pre'});
+      if(error)return toast(sbMsg(error));
+      if(!data||!Array.isArray(data.questions)||!data.questions.length)return toast('Ön test formu alınamadı.');
+      flow.preQuestions=data.questions;flow.preForm=data.form;flow.legacy=Boolean(data.legacy);
+    }else flow.preQuestions=legacyFormQuestions(c,'pre');
+    flow.stage='pre';
+  }
+  else if(act==='content'){
+    const answers=readAnswers(flow.preQuestions,'p');if(!answers)return toast('Tüm soruları yanıtla.');
+    if(SB){
+      const {data,error}=await SB.rpc('submit_test',{p_content_id:c.id,p_phase:'pre',p_answers:answers});
+      if(error)return toast(sbMsg(error));
+      if(!data||!Number.isFinite(Number(data.score)))return toast('Ön test puanı alınamadı.');
+      flow.pre=Number(data.score);flow.formOrder=data.form_order;
+    }else flow.pre=scoreDemoAnswers(flow.preQuestions,answers).score;
+    flow.stage='content';
+  }
+  else if(act==='post'){
+    if(SB){
+      const {data,error}=await SB.rpc('get_test_form',{p_content_id:c.id,p_phase:'post'});
+      if(error)return toast(sbMsg(error));
+      if(!data||!Array.isArray(data.questions)||!data.questions.length)return toast('Son test formu alınamadı.');
+      flow.postQuestions=data.questions;flow.postForm=data.form;
+    }else flow.postQuestions=legacyFormQuestions(c,'post');
+    flow.stage='post';
+  }
   else if(act==='finish'){
-    const a=readAnswers(c,postIdx(c),'s');if(!a)return toast('Tüm soruları yanıtla.');const post=a.filter(Boolean).length/a.length;
-    const counted=counted2(c);
-    let xp=10;const g=hake(flow.pre,post);if(g!==null&&g>0)xp+=5;
-    if(!S.me.done[c.id]){
-      if(SB){
-        if(c.status==='onaylı'){
-          const {error}=await SB.rpc('record_learning_completion',{p_content_id:c.id,p_pre:flow.pre,p_post:post});
-          if(error)return toast(sbMsg(error));
-          await refresh();
-          if(!counted)xp=0;
-        }else{S.me.done[c.id]={pre:flow.pre,post};xp=0}
-      }else{
+    const answers=readAnswers(flow.postQuestions,'s');if(!answers)return toast('Tüm soruları yanıtla.');
+    let post,counted,xp=0;
+    if(SB){
+      const {data,error}=await SB.rpc('submit_test',{p_content_id:c.id,p_phase:'post',p_answers:answers});
+      if(error)return toast(sbMsg(error));
+      if(!data||!Number.isFinite(Number(data.score))||!Number.isFinite(Number(data.pre_score))||!Array.isArray(data.correctness))
+        return toast('Son test sonucu alınamadı.');
+      post=Number(data.score);flow.pre=Number(data.pre_score);flow.correctness=data.correctness;
+      counted=Boolean(data.counted);await refresh();
+      const g=hake(flow.pre,post);xp=counted?10+(g!==null&&g>0?5:0):0;
+    }else{
+      const result=scoreDemoAnswers(flow.postQuestions,answers);
+      post=result.score;flow.correctness=result.correctness;counted=counted2(c);
+      const g=hake(flow.pre,post);xp=10+(g!==null&&g>0?5:0);
+      if(!S.me.done[c.id]){
         S.me.done[c.id]={pre:flow.pre,post};
         if(counted){S.me.xp+=xp;c.attempts.push([flow.pre,post])}else xp=0;
         save();
       }
     }
-    flow.res={...S.me.done[c.id],xpGain:xp};flow.stage='bitti'}
+    flow.res={pre:flow.pre,post,xpGain:xp};flow.stage='bitti'}
   else if(act==='review'){
     const v=['rd','ra','rk'].map(i=>+$('#'+i).value);
     if(SB){
@@ -958,7 +999,7 @@ function viewMod(){
    ${x.creator.status==='incelemede'?`<div class="row" style="margin-top:8px"><button data-modcr="ok" data-nick="${esc(x.nick)}">Rütbeyi onayla</button><button class="danger" data-modcr="no" data-nick="${esc(x.nick)}">Reddet</button></div>`:`<div class="row" style="margin-top:8px"><button data-modcr="veli" data-nick="${esc(x.nick)}">Veli onayı alındı (imzalı form)</button><button class="danger" data-modcr="no" data-nick="${esc(x.nick)}">Reddet</button></div>`}</div>`).join(''):'<p class="muted">Bekleyen başvuru yok.</p>'}</div>
   <div class="panel" style="margin-top:14px"><h3>İçerik onayları</h3><p class="muted">Ölçüt: yaşa uygunluk, doğruluk, telif, kişisel veri, soruların kalitesi.</p>${p.length?p.map(c=>`<div class="qb"><div><span class="tag">${TYPES[c.type]}</span><span class="tag">${CATS[c.cat]}</span></div><h3 style="margin-top:6px">${esc(c.title)}</h3><p class="muted">${esc(c.author)} · ${c.questions.length} soru</p>
   <p>${esc(Array.isArray(c.body)?c.body.join(' / '):c.body).slice(0,400)}</p>
-  <details><summary class="muted">Soruları ve doğru yanıtları gör</summary><ol class="clean muted">${c.questions.map(q=>`<li>${esc(q.q)} <em>(Doğru: ${esc(q.o[q.a])})</em></li>`).join('')}</ol></details>
+  <details><summary class="muted">Soruları ve doğru yanıtları gör</summary><ol class="clean muted">${c.questions.map((q,i)=>{const keys=moderatorAnswerKeys.find(x=>x.content_id===c.id)?.answer_key,answer=Array.isArray(keys)?keys[i]:q.a;return `<li>${esc(q.q)} <em>(Doğru: ${Number.isInteger(answer)?esc(q.o[answer]):'anahtar bulunamadı'})</em></li>`}).join('')}</ol></details>
   <div class="row" style="margin-top:8px"><button data-mod="ok" data-id="${c.id}">Onayla</button><button class="danger" data-mod="no" data-id="${c.id}">Reddet</button></div></div>`).join(''):'<p class="muted">Bekleyen içerik yok.</p>'}</div>
   <div class="panel" style="margin-top:14px"><h3>Yorum denetimi</h3><p class="muted">Yorumlar yalnızca onaylandıktan sonra diğer öğrencilere görünür.</p>
     ${pendingComments.length?pendingComments.map(x=>{const c=S.contents.find(y=>y.id===x.content_id||y.id===x.contentId);return `<div class="qb"><strong>${esc(x.author_nick||x.author||'Öğrenci')}</strong> · ${esc(c?c.title:'Eğitim içeriği')}<p>${esc(x.body)}</p><div class="row"><button data-comment-review="approved" data-id="${esc(x.id)}">Yorumu yayınla</button><button class="danger" data-comment-review="rejected" data-id="${esc(x.id)}">Reddet</button></div></div>`}).join(''):'<p class="muted">Bekleyen yorum yok.</p>'}
