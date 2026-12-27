@@ -121,3 +121,33 @@ test('weight sensitivity reports the 70/30 ranking against itself as one', () =>
   assert.equal(result.comparisons[1].spearman, 1);
   assert.ok(result.rankings.every(row => row.contentIndexes.length === items.length));
 });
+
+test('SUS scoring reverses even items and enforces ten 1-to-5 answers', () => {
+  assert.equal(context.susScore([5, 1, 5, 1, 5, 1, 5, 1, 5, 1]), 100);
+  assert.equal(context.susScore([1, 5, 1, 5, 1, 5, 1, 5, 1, 5]), 0);
+  assert.equal(context.susScore(Array(10).fill(3)), 50);
+  assert.throws(() => context.susScore(Array(9).fill(3)), error => error.name === 'RangeError');
+  assert.throws(() => context.susScore([0, ...Array(9).fill(3)]), error => error.name === 'RangeError');
+});
+
+test('pilot CSV has a UTF-8 BOM and exports only the anonymized whitelist', () => {
+  const csv = context.pilotCsvText([{
+    anonymous_code: '0123456789ABCDEF',
+    content_code: 'ABCDEF0123456789',
+    form_order: 'A>B',
+    pre_score: 0.2,
+    post_score: 0.8,
+    hake_gain: 0.75,
+    review_score: 4,
+    recorded_at: '2026-12-27T12:00:00Z',
+    nick: 'private-nick',
+    email: 'private@example.com',
+    age: 17,
+    user_id: 'private-user-id'
+  }]);
+  assert.ok(csv.startsWith('\uFEFF'));
+  for (const privateValue of ['private-nick', 'private@example.com', 'private-user-id'])
+    assert.equal(csv.includes(privateValue), false);
+  assert.match(csv, /"A>B"/);
+  assert.match(csv, /"ön_puan"/);
+});

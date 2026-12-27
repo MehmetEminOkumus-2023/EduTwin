@@ -138,6 +138,21 @@ function featureRouteEnabled(path,features){
   if(path==='destek')return features.supportBox===true;
   return true;
 }
+function susScore(answers){
+  if(!Array.isArray(answers)||answers.length!==10||answers.some(value=>!Number.isInteger(value)||value<1||value>5))
+    throw new RangeError('SUS requires ten integer answers from 1 to 5');
+  return answers.reduce((total,value,index)=>total+(index%2===0?value-1:5-value),0)*2.5;
+}
+function pilotCsvText(data){
+  if(!Array.isArray(data))throw new TypeError('pilot export must be an array');
+  const headers=['anonim_öğrenci_kodu','içerik_kodu','form_sırası','ön_puan','son_puan','hake_kazancı','değerlendirme_puanı','zaman_damgası'];
+  const cell=value=>`"${String(value===null||value===undefined?'':value).replace(/"/g,'""')}"`;
+  const rows=data.map(row=>[
+    row.anonymous_code,row.content_code,row.form_order,row.pre_score,row.post_score,
+    row.hake_gain,row.review_score,row.recorded_at
+  ]);
+  return '\uFEFF'+[headers,...rows].map(row=>row.map(cell).join(';')).join('\r\n');
+}
 const FRAMEWORK_FOCUS_CODES=['kavramsal_beceri','alan_becerisi','okuryazarlik','sosyal_duygusal','egilim','erdem_deger_eylem','belirtilmedi'];
 function validLearningMetadata(outcome,focus){
   const length=typeof outcome==='string'?Array.from(outcome.trim()).length:0;
@@ -309,7 +324,7 @@ const FRAMEWORK_FOCUSES={
 };
 const LEARNING_PATH_LEVELS={baslangic:'Başlangıç',orta:'Orta',ileri:'İleri'};
 const KEY='akran-atolyesi-v2';
-let moderatorApps=[],moderatorAnswerKeys=[];
+let moderatorApps=[],moderatorAnswerKeys=[],moderatorSusResponses=[];
 let activeComments=[],commentsLoadedFor=null,commentsLoadingFor=null;
 let moderatorComments=[],moderatorReports=[],supportThreads=[],supportMessages=[],selectedSupportThread=null;
 let communityProfiles=[],socialPosts=[],socialReplies=[],socialReports=[],dmThreads=[],dmMessages=[],dmReports=[],userBlocks=[];
@@ -519,7 +534,7 @@ function mapProfile(p,cons){
       log:cons.filter(r=>r.user_id===p.id).map(r=>`${KIND[r.kind]||r.kind} · ${trDate(r.created_at)}${r.note?' · '+r.note:''}`)}};
 }
 async function refresh(){
-  S.session=null;S.me=null;S.students=[];S.contents=[];moderatorApps=[];moderatorAnswerKeys=[];
+  S.session=null;S.me=null;S.students=[];S.contents=[];moderatorApps=[];moderatorAnswerKeys=[];moderatorSusResponses=[];
   moderatorComments=[];moderatorReports=[];supportThreads=[];supportMessages=[];selectedSupportThread=null;
   communityProfiles=[];socialPosts=[];socialReplies=[];socialReports=[];dmThreads=[];dmMessages=[];dmReports=[];userBlocks=[];
   selectedSocialPost=null;loadedRepliesFor=null;loadingRepliesFor=null;selectedDmThread=null;loadedDmFor=null;loadingDmFor=null;dmTargetId=null;
@@ -540,6 +555,7 @@ async function refresh(){
     q.push(hobiEnabled()?SB.from('social_reports').select('*').eq('status','pending').order('created_at',{ascending:false}):emptyQuery());
     q.push(FEATURES.dm?SB.from('dm_reports').select('*').eq('status','pending').order('created_at',{ascending:false}):emptyQuery());
     q.push(SB.from('content_answer_keys').select('content_id,answer_key'));
+    q.push(SB.from('sus_responses').select('anonymous_code,item_1,item_2,item_3,item_4,item_5,item_6,item_7,item_8,item_9,item_10,created_at').order('created_at',{ascending:false}));
   }
   else q.push(
     SB.from('attempts').select('content_id,pre,post').eq('user_id',uid),
@@ -571,6 +587,7 @@ async function refresh(){
     socialReports=res[7].data||[];
     dmReports=res[8].data||[];
     moderatorAnswerKeys=res[9].data||[];
+    moderatorSusResponses=res[10].data||[];
     await Promise.all([
       ...socialReports.map(async r=>{
         const table=r.post_id?'social_posts':'social_replies',id=r.post_id||r.reply_id;
@@ -1073,6 +1090,37 @@ async function applyCreator(){
 
 /* ---------- Moderasyon ---------- */
 const CST={yok:'Başvuru yok',veli:'Veli onayı bekleniyor',incelemede:'İncelemede',aktif:'Aktif',reddedildi:'Reddedildi'};
+async function exportPilotData(){
+  if(!SB)return toast('Pilot dışa aktarımı yalnızca canlı moderatör oturumunda kullanılabilir.');
+  try{
+    const {data,error}=await SB.rpc('export_pilot_data');
+    if(error)return toast(sbMsg(error));
+    if(!Array.isArray(data))return toast('Pilot dışa aktarım yanıtı geçersiz.');
+    const csv=pilotCsvText(data);
+    const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+    const link=document.createElement('a');link.href=url;
+    link.download=`edutwin-pilot-${new Date().toISOString().slice(0,10)}.csv`;
+    document.body.appendChild(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    toast(`${data.length} anonim deneme satırı dışa aktarıldı.`);
+  }catch(error){toast(sbMsg(error))}
+}
+async function submitSusResponse(){
+  if(!SB)return toast('SUS kayıt formu yalnızca canlı moderatör oturumunda kullanılabilir.');
+  const anonymousCode=$('#sus-code').value.trim().toUpperCase();
+  if(!/^[A-F0-9]{16}$/.test(anonymousCode))return toast('Dışa aktarımdaki 16 karakterli anonim kodu gir.');
+  const answers=Array.from({length:10},(_,index)=>Number($(`#sus-item-${index+1}`).value));
+  if(answers.some(value=>!Number.isInteger(value)||value<1||value>5))return toast('SUS için 10 maddenin her birini 1–5 arasında yanıtla.');
+  const score=susScore(answers),payload={anonymous_code:anonymousCode};
+  answers.forEach((value,index)=>{payload[`item_${index+1}`]=value});
+  try{
+    const {data,error}=await SB.from('sus_responses').insert(payload)
+      .select('anonymous_code,item_1,item_2,item_3,item_4,item_5,item_6,item_7,item_8,item_9,item_10,created_at').single();
+    if(error)return toast(sbMsg(error));
+    moderatorSusResponses.unshift(data);
+    render();toast(`SUS yanıtı kaydedildi · puan ${fmt(score,1)} / 100`);
+  }catch(error){toast(sbMsg(error))}
+}
 function viewMod(){
   const acc=S.students.filter(x=>x.status==='bekliyor'), cre=S.students.filter(x=>x.status==='onaylı'&&['veli','incelemede'].includes(x.creator.status)), p=S.contents.filter(c=>c.status==='bekliyor');
   const allComments=SB?moderatorComments:S.comments, pendingComments=allComments.filter(x=>x.status==='pending');
@@ -1081,6 +1129,13 @@ function viewMod(){
   const privateReports=SB?dmReports:S.dmReports.filter(x=>x.status==='pending');
   const logs=x=>`<details><summary class="muted">Onay kayıtları</summary><ul class="clean muted">${(x.creator.log||[]).map(l=>`<li>${esc(l)}</li>`).join('')}</ul></details>`;
   return `<h2>Moderasyon</h2><p class="muted">Bekleyen: ${moderatorApps.length} moderatör başvurusu · ${acc.length} hesap isteği · ${cre.length} üretici başvurusu · ${p.length} içerik · ${pendingComments.length} yorum · ${reports.length} bildirim</p>
+  ${SB?`<section class="panel"><h3>Pilot verisini dışa aktar (CSV)</h3><p class="muted">Yalnızca anonim öğrenci/içerik kodu, form sırası, puanlar, değerlendirme ve zaman damgası dışa aktarılır; ad, takma ad, e-posta ve yaş eklenmez.</p><button data-act="export-pilot">Pilot verisini dışa aktar (CSV)</button></section>
+  <section class="panel" style="margin-top:14px"><h3>SUS anket yanıtı gir</h3><p class="muted">Yalnızca dışa aktarımdaki anonim kodu kullan; ad, takma ad veya iletişim bilgisi girme. 1: Kesinlikle katılmıyorum · 5: Kesinlikle katılıyorum.</p>
+    <label for="sus-code">Anonim katılımcı kodu</label><input id="sus-code" maxlength="16" autocomplete="off">
+    <div class="grid">${Array.from({length:10},(_,index)=>`<div><label for="sus-item-${index+1}">SUS madde ${index+1}</label><select id="sus-item-${index+1}"><option value="" selected disabled>1–5 seç</option>${[1,2,3,4,5].map(value=>`<option value="${value}">${value}</option>`).join('')}</select></div>`).join('')}</div>
+    <p><button data-act="sus-submit">SUS yanıtlarını kaydet</button></p>
+    <h3>Kaydedilen SUS yanıtları</h3>${moderatorSusResponses.length?`<div class="scroll"><table><tr><th>Anonim kod</th><th>SUS puanı</th><th>Tarih</th></tr>${moderatorSusResponses.map(row=>{const answers=Array.from({length:10},(_,index)=>Number(row[`item_${index+1}`]));return `<tr><td>${esc(row.anonymous_code)}</td><td>${fmt(susScore(answers),1)} / 100</td><td>${esc(trDate(row.created_at))}</td></tr>`}).join('')}</table></div>`:'<p class="muted">Henüz SUS yanıtı yok.</p>'}
+  </section>`:''}
   <div class="panel"><h3>Moderatör başvuruları</h3>${moderatorApps.length?moderatorApps.map(a=>`<div class="qb">
     <strong>${esc(a.email)}</strong><span class="muted"> · ${esc(trDate(a.created_at))}</span>
     <p>${esc(a.summary)}</p>
@@ -1718,6 +1773,8 @@ document.addEventListener('click',async e=>{
   else if(a==='login-mod')loginMod();
   else if(a==='logout'){if(SB){await SB.auth.signOut();S.session=null;S.me=null;S.students=[];S.contents=[]}else{S.session=null;bindMe()}flow=null;save();location.hash='';render()}
   else if(a==='sim'){runScoreSimulation();render()}
+  else if(a==='export-pilot')exportPilotData();
+  else if(a==='sus-submit')submitSusResponse();
   else if(a==='reset'){S=seed();bindMe();save();flow=null;simRes=null;location.hash='#kesfet';render()}
 });
 document.addEventListener('input',e=>{
